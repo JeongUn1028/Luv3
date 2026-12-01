@@ -31,6 +31,12 @@ const eslintConfig = defineConfig([
               allowTypeImports: true,
               message: "loadClient 또는 withLoadedClient(@/lib/supabase/load-client)를 쓰세요.",
             },
+            {
+              // 사진 줄이기 라이브러리도 사진을 고르거나 줄일 때 받는다. 바로 불러오면 기록 작성·고치기 화면의 첫 묶음에 실린다(#511)
+              group: ["browser-image-compression"],
+              allowTypeImports: true,
+              message: "resizePhoto·resizeCouplePhoto·preloadPhotoResize(@/lib/photos/resize)를 쓰세요. 안에서 import()로 받습니다.",
+            },
           ],
         },
       ],

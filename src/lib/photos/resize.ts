@@ -1,4 +1,4 @@
-import imageCompression, { type Options } from "browser-image-compression";
+import type { Options } from "browser-image-compression";
 import { HEIC_EXTENSION, isAcceptedPhoto, isHeic } from "./accepted";
 import { toImageCompressionLibUrl } from "./compression-lib";
 import { PhotoError } from "./errors";
@@ -70,8 +70,34 @@ const convertHeicToJpeg = async (file: File): Promise<File> => {
   }
 };
 
+type ImageCompressionModule = typeof import("browser-image-compression");
+
+// 줄이기 라이브러리는 바로 불러오면 기록 작성·고치기 화면의 첫 묶음에 실려, 사진을 고르거나 줄일 때 받는다(#511).
+// 한 번 받은 모듈을 다시 쓰고, 받지 못했으면(끊김, 배포로 예전 파일이 사라짐) 비워 다음에 다시 받는다
+let imageCompressionModule: Promise<ImageCompressionModule> | undefined;
+
+const importImageCompression = (): Promise<ImageCompressionModule> => {
+  imageCompressionModule ??= import("browser-image-compression").catch((error: unknown) => {
+    imageCompressionModule = undefined;
+    throw error;
+  });
+  return imageCompressionModule;
+};
+
+/**
+ * 사진 줄이기 라이브러리를 미리 받아 둔다. 사진을 고를 때 불러 저장할 때 받느라 늦지 않고, 그사이 배포돼 예전 파일이 사라져도 받아 둔 것을 쓴다.
+ * 받지 못하면 기록만 남긴다. 줄일 때 다시 받는다.
+ *
+ * @example preloadPhotoResize();
+ */
+export const preloadPhotoResize = (): void => {
+  importImageCompression().catch((error: unknown) => console.error(new Error("사진 줄이기 라이브러리를 미리 받지 못했습니다.", { cause: error })));
+};
+
 // 라이브러리 타입은 File을 돌려준다고 하지만, Chrome(OffscreenCanvas)에서는 name만 붙인 Blob이 온다
 const compress = async (file: File, options: Options): Promise<File> => {
+  // 라이브러리 파일을 받지 못한 것은 사진 탓이 아니므로 "사진을 읽지 못했어요"(decode-failed)로 바꾸지 않고 그대로 던진다
+  const { default: imageCompression } = await importImageCompression();
   try {
     return await imageCompression(file, { ...options, libURL: toImageCompressionLibUrl(location.origin) });
   } catch (error) {

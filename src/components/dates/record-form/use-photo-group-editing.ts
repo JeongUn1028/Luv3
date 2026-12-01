@@ -16,6 +16,7 @@ import {
 } from "@/lib/dates/photo-group-draft";
 import { toPickNotice } from "@/lib/dates/photo-pick-notice";
 import { readPhotoInfo } from "@/lib/photos/photo-info";
+import { preloadPhotoResize } from "@/lib/photos/resize";
 import type { PreviewUrls } from "@/lib/photos/preview-urls";
 import { isAcceptedPhoto } from "@/lib/photos/accepted";
 import type { PhotoGroupActions, PickedPhoto } from "../PhotoGroupCard";
@@ -86,6 +87,8 @@ export const usePhotoGroupEditing = ({ draft, setDraft, previews }: UsePhotoGrou
     // 앞서 고른 사진의 정보가 아직 그려지기 전에 도착했을 수 있어, 그 값을 덮지 않게 최신 상태에 더한다.
     // 정보를 읽기 시작하는 `kept`만 더해, 읽지 않는 사진이 "읽는 중"으로 남아 저장을 막는 일이 없게 한다
     setDraft((current) => add(current, kept).draft);
+    // 저장할 때 줄이므로 지금 받아 두면 저장이 라이브러리를 기다리지 않는다(#511)
+    if (kept.length > 0) preloadPhotoResize();
     kept.forEach(({ id, file }) => {
       // 줄이거나 HEIC를 바꾸면 사진 정보가 사라지므로 고른 원본에서 읽는다. readPhotoInfo는 실패해도 빈 값으로 끝난다
       void readPhotoInfo({ file, isGroupLocation: id === locationPhotoId }).then((info) => {
