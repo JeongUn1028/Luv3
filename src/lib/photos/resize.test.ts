@@ -191,3 +191,65 @@ describe("resizePhoto", () => {
     await expect(resizePhoto(jpeg("a.jpg"))).resolves.toBeDefined();
   });
 });
+
+// 줄이기 라이브러리는 첫 묶음에 싣지 않고 사진을 고르거나 줄일 때 받는다(#511).
+// 받지 못하는 경우(끊김, 배포로 예전 파일이 사라짐)를 만들려고, 테스트마다 모듈을 새로 불러와 받아 둔 라이브러리를 비운다
+describe("사진 줄이기 라이브러리 늦게 받기", () => {
+  /** 처음 `failCount`번은 라이브러리 파일을 받지 못하는 resize 모듈을 새로 불러온다 */
+  const importResizeWithFailures = async (failCount: number): Promise<typeof import("./resize")> => {
+    let attempts = 0;
+    vi.resetModules();
+    vi.doMock("browser-image-compression", () => {
+      attempts += 1;
+      if (attempts <= failCount) throw new Error("파일을 받지 못함");
+      return { default: vi.fn(async (file: File) => file) };
+    });
+    return import("./resize");
+  };
+
+  afterEach(() => {
+    vi.doUnmock("browser-image-compression");
+    vi.restoreAllMocks();
+  });
+
+  it("미리 받지 못하면 던지지 않고 기록만 남긴다", async () => {
+    // Arrange
+    const { preloadPhotoResize } = await importResizeWithFailures(1);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    // Act
+    preloadPhotoResize();
+
+    // Assert
+    await vi.waitFor(() => expect(consoleError).toHaveBeenCalledOnce());
+  });
+
+  it("줄일 때 받지 못하면 사진을 읽지 못했다는 오류로 바꾸지 않고, 다시 줄이면 라이브러리를 다시 받아 줄인다", async () => {
+    // Arrange
+    const { resizePhoto: resizeLazily } = await importResizeWithFailures(1);
+    const { PhotoError: LazyPhotoError } = await import("./errors");
+
+    // Act
+    const failed = resizeLazily(jpeg("a.jpg"));
+
+    // Assert: 사진 탓이 아니므로 "사진을 읽지 못했어요" 대신 저장 실패 안내가 나가게 한다
+    await expect(failed).rejects.toThrow();
+    await expect(failed).rejects.not.toBeInstanceOf(LazyPhotoError);
+
+    // Act & Assert: 받지 못한 것을 기억하지 않고 다시 받는다
+    await expect(resizeLazily(jpeg("a.jpg"))).resolves.toMatchObject({ original: { name: "a.jpg" } });
+  });
+
+  it("미리 받아 두면 줄일 때 다시 받지 않는다", async () => {
+    // Arrange
+    const { preloadPhotoResize, resizePhoto: resizeLazily } = await importResizeWithFailures(0);
+    const library = await import("browser-image-compression");
+
+    // Act
+    preloadPhotoResize();
+    await resizeLazily(jpeg("a.jpg"));
+
+    // Assert: 원본용·상세용·썸네일 세 번 모두 미리 받은 라이브러리로 줄인다
+    expect(vi.mocked(library.default)).toHaveBeenCalledTimes(3);
+  });
+});
