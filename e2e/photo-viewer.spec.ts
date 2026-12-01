@@ -102,6 +102,30 @@ test.describe("기록 사진 크게 보기", () => {
     await expect(getOpenButton(page, 2)).toBeFocused();
   });
 
+  test("키보드로 크게 보기를 열면 사진 칸에 초점 테두리를 그리고, 손가락으로 열면 그리지 않는다(#510)", async ({ page }) => {
+    // Arrange
+    await openDetail(page);
+    const region = getViewer(page).getByRole("region", { name: /^사진, 좌우 화살표로 넘기기/ });
+    const viewer = getViewer(page);
+
+    // Act: 키보드로 연다
+    await getOpenButton(page, 1).focus();
+    await page.keyboard.press("Enter");
+
+    // Assert
+    await expect(region).toBeFocused();
+    await expect(region).toHaveCSS("outline-style", "solid");
+
+    // Act: 닫고 손가락으로 다시 연다
+    await viewer.getByRole("button", { name: "닫기" }).click();
+    await expect(viewer).toBeHidden();
+    await getOpenButton(page, 1).tap();
+
+    // Assert
+    await expect(region).toBeFocused();
+    await expect(region).toHaveCSS("outline-style", "none");
+  });
+
   test("상세 사진을 옆으로 밀어 넘기면 크게 보기를 열지 않는다", async ({ page }) => {
     // Arrange
     await openDetail(page);
