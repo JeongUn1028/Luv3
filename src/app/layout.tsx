@@ -9,6 +9,7 @@ import { SaveNotices } from "@/components/SaveNotices";
 import { ServiceWorkerSetup } from "@/components/ServiceWorkerSetup";
 import { SessionLostDialog } from "@/components/SessionLostDialog";
 import { StartupSplash } from "@/components/StartupSplash";
+import { UpdateNotice } from "@/components/UpdateNotice";
 import { SKIP_STARTUP_SPLASH_SCRIPT } from "@/lib/pwa/startup-splash";
 import "./globals.css";
 
@@ -91,6 +92,7 @@ const RootLayout = ({ children }: LayoutProps<"/">) => (
       </div>
       <SaveNotices />
       <SessionLostDialog />
+      <UpdateNotice />
       <HistoryReturn />
       <AppReturn />
       <PushBadgeReset />
