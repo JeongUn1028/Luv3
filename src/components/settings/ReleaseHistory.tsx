@@ -27,6 +27,37 @@ const toNoteGroups = (notes: ReleaseNote[]): NoteGroup[] =>
     return [...groups, { kind: "list", items: [note] }];
   }, []);
 
+interface ReleaseNoteListProps {
+  notes: ReleaseNote[];
+}
+
+/**
+ * 릴리스 요약 글. 문단과 "**이름**: 글" 목록을 노트에 적은 순서대로 그린다. 앱 정보의 업데이트 기록과 업데이트 소식 창(#517)이 함께 쓴다.
+ *
+ * @example <ReleaseNoteList notes={release.notes} />
+ */
+export const ReleaseNoteList = ({ notes }: ReleaseNoteListProps): ReactElement => (
+  <>
+    {/* 노트는 바뀌지 않는 정적 목록이고 같은 글이 두 번 나올 수 있어 순서를 key로 쓴다 */}
+    {toNoteGroups(notes).map((group, groupIndex) =>
+      group.kind === "paragraph" ? (
+        <p key={groupIndex} className="text-ink-sub">
+          {group.text}
+        </p>
+      ) : (
+        <ul key={groupIndex} className="flex flex-col gap-2">
+          {group.items.map((item, itemIndex) => (
+            <li key={itemIndex} className="ml-4 list-disc">
+              {item.label && <span className="mr-1.5 font-display text-ink">{item.label}</span>}
+              {item.text}
+            </li>
+          ))}
+        </ul>
+      ),
+    )}
+  </>
+);
+
 const ReleaseItem = ({ release, isCurrent }: { release: AppRelease; isCurrent: boolean }): ReactElement => {
   const caption = toReleaseCaption(release.version, isCurrent);
   return (
@@ -46,23 +77,7 @@ const ReleaseItem = ({ release, isCurrent }: { release: AppRelease; isCurrent: b
       </summary>
       <div className="flex flex-col gap-2 px-4 pb-4 text-[14px] leading-[1.55] text-ink">
         {release.notes.length === 0 && <p className="text-ink-sub">적어 둔 요약이 없어요.</p>}
-        {/* 노트는 바뀌지 않는 정적 목록이고 같은 글이 두 번 나올 수 있어 순서를 key로 쓴다 */}
-        {toNoteGroups(release.notes).map((group, groupIndex) =>
-          group.kind === "paragraph" ? (
-            <p key={groupIndex} className="text-ink-sub">
-              {group.text}
-            </p>
-          ) : (
-            <ul key={groupIndex} className="flex flex-col gap-2">
-              {group.items.map((item, itemIndex) => (
-                <li key={itemIndex} className="ml-4 list-disc">
-                  {item.label && <span className="mr-1.5 font-display text-ink">{item.label}</span>}
-                  {item.text}
-                </li>
-              ))}
-            </ul>
-          ),
-        )}
+        <ReleaseNoteList notes={release.notes} />
       </div>
     </details>
   );

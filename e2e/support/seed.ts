@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import packageJson from "../../package.json";
 import { toKstDate } from "@/lib/anniversary";
 import { PHOTO_GROUP_LOCATION_COLUMNS } from "@/lib/dates/photo-groups";
 import { ALBUM_BUCKET } from "@/lib/photos/limits";
@@ -15,6 +16,12 @@ const createAdminClient = (): AdminClient => {
   const { url, serviceRoleKey } = readLocalSupabase();
   return createClient<Database>(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
 };
+
+/**
+ * E2E 멤버가 이미 본 업데이트 버전(#517). 지금 버전을 본 것으로 두어 업데이트 소식 창이 다른 테스트의 화면을 가리지 않게 한다.
+ * 소식 창을 보는 테스트는 `setSeenReleaseVersion`으로 본 적 없는 사람을 만든다.
+ */
+const SEEN_CURRENT_VERSION = packageJson.version;
 
 /** 닉네임이 다른 작성자가 필요한 테스트의 임시 계정. 다음 실행이 이 앞글자로 찾아 지운다 */
 const E2E_AUTHOR_EMAIL_PREFIX = "e2e-author-";
@@ -512,6 +519,8 @@ export const getTodoContent = async (id: string): Promise<string | undefined> =>
  * 로그인해 쓸 수 있는 임시 멤버 계정을 만든다. 비밀번호를 바꾸는 테스트처럼 전용 계정을 쓰면 다른 테스트의 로그인이 끊기는 경우에 쓴다.
  * `remove`는 계정을 지운다. 실행이 중간에 끊겨 남은 것은 다음 실행의 `seedE2eData`가 지운다.
  *
+ * 업데이트 소식 창(#517)이 가리지 않게 지금 버전을 본 것으로 만든다.
+ *
  * @example const { email, remove } = await createDisposableMember(password)
  */
 export const createDisposableMember = async (password: string, nickname = "임시"): Promise<{ id: string; email: string; remove: () => Promise<void> }> => {
@@ -524,7 +533,7 @@ export const createDisposableMember = async (password: string, nickname = "임�
 
   const remove = (): Promise<void> => deleteAccountWithContent(admin, memberId);
   try {
-    assertNoError(await admin.from("members").insert({ id: memberId, email, nickname }), "임시 멤버");
+    assertNoError(await admin.from("members").insert({ id: memberId, email, nickname, seen_release_version: SEEN_CURRENT_VERSION }), "임시 멤버");
   } catch (insertError) {
     await remove();
     throw insertError;
@@ -550,6 +559,26 @@ export const getTodoListView = async (memberId: string): Promise<string | undefi
   const { data, error } = await createAdminClient().from("members").select("todo_list_view").eq("id", memberId).maybeSingle();
   if (error) throw new Error(`목록 보기 읽기 실패: ${error.message}`);
   return data?.todo_list_view;
+};
+
+/**
+ * 멤버가 업데이트 소식 창에서 마지막으로 본 버전(#517). 본 적이 없으면 `undefined`.
+ *
+ * @example expect(await getSeenReleaseVersion(memberId)).toBe("1.7.0")
+ */
+export const getSeenReleaseVersion = async (memberId: string): Promise<string | undefined> => {
+  const { data, error } = await createAdminClient().from("members").select("seen_release_version").eq("id", memberId).maybeSingle();
+  if (error) throw new Error(`본 버전 읽기 실패: ${error.message}`);
+  return data?.seen_release_version ?? undefined;
+};
+
+/**
+ * 멤버가 본 업데이트 버전을 바꾼다(#517). `undefined`면 본 적 없는 사람이 된다.
+ *
+ * @example await setSeenReleaseVersion(memberId, undefined)
+ */
+export const setSeenReleaseVersion = async (memberId: string, version: string | undefined): Promise<void> => {
+  assertNoError(await createAdminClient().from("members").update({ seen_release_version: version ?? null }).eq("id", memberId), "본 버전");
 };
 
 /**
@@ -980,7 +1009,7 @@ export const seedE2eData = async (password: string): Promise<() => Promise<void>
   const authorId = data.user?.id;
   if (!authorId) throw new Error("E2E 계정을 만들지 못했습니다.");
 
-  assertNoError(await admin.from("members").insert({ id: authorId, ...E2E_MEMBER }), "허용목록");
+  assertNoError(await admin.from("members").insert({ id: authorId, ...E2E_MEMBER, seen_release_version: SEEN_CURRENT_VERSION }), "허용목록");
   await seedRecords(admin, authorId);
   await seedEventsAndTodos(admin, authorId);
   await seedCouplePhoto(admin);
