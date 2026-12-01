@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page, TestInfo } from "@playwright/test";
-import { isScreenRequest } from "./support/actions";
+import { TODOS_PATH } from "@/lib/todos/list";
+import { getCalendarEventRow, isScreenRequest } from "./support/actions";
 import { MODAL_OPEN_GUARD_WAIT_MS } from "./support/constants";
-import { createDisposableEvent, createDisposableRecord } from "./support/seed";
+import { createDisposableEvent, createDisposableRecord, createDisposableTodo, linkTodoEvent } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
 import { createTestName } from "./support/names";
 
@@ -109,6 +110,52 @@ test.describe("이미 쓴 기록을 일정에 잇기", () => {
       await expect(page.getByRole("link", { name: "기록 보기", exact: true }).locator("visible=true")).toHaveAttribute("href", `/dates/${recordId}`);
       await expect(titleField).toHaveValue(`${title} 고치는 중`);
     } finally {
+      await deleteRecord();
+      await deleteEvent();
+    }
+  });
+
+  test("일정 고치기 화면에서 기록을 이은 뒤 돌아간 캘린더와 하고 싶은 것 탭은 받아 둔 옛 화면을 보여 주지 않는다(#509)", async ({ page }, testInfo) => {
+    // Arrange: 지난 일정에 하고 싶은 것이 이어져 있어 목록이 "다녀오셨나요?"를 묻는다. 기록을 이으면 그 하고 싶은 것이 완료된다(#473)
+    const date = `${getMonth(testInfo)}-10`;
+    const eventId = randomUUID();
+    const recordId = randomUUID();
+    const todoId = randomUUID();
+    const title = createTestName("E2E 고치기 잇기 탭", testInfo);
+    const recordTitle = createTestName("E2E 고치기 잇기 탭 기록", testInfo);
+    const deleteEvent = await createDisposableEvent({ id: eventId, title, date });
+    const deleteRecord = await createDisposableRecord({ id: recordId, title: recordTitle, date });
+    const deleteTodo = await createDisposableTodo({ id: todoId, content: title });
+    const getMain = (): Locator => page.locator("main").locator("visible=true");
+    const getTodoRow = (): Locator => getMain().locator("li").filter({ hasText: title });
+    const ask = getMain().getByRole("group", { name: `${title}, 다녀오셨나요? 완료로 옮길까요?` });
+
+    try {
+      await linkTodoEvent(todoId, eventId);
+      await openScreen(page, TODOS_PATH, ask);
+      // 하고 싶은 것 → 고치기 → 일정 보기(캘린더의 그날) → 읽기 창 → 일정 고치기. 탭 화면 둘을 받아 둔 채 고치기 화면에 간다
+      await getTodoRow().getByRole("link", { name: new RegExp(title) }).first().tap();
+      await getMain().getByRole("link", { name: "일정 보기" }).tap();
+      await getCalendarEventRow(page, title).tap();
+      await page.getByRole("dialog").getByRole("link", { name: "고치기", exact: true }).tap();
+      const leaveLink = getMain().getByRole("link", { name: "기록 남기기", exact: true });
+      await leaveLink.waitFor();
+
+      // Act: 고치기 화면에서 이미 쓴 기록을 잇고, 30초가 지나기 전에 캘린더·하고 싶은 것 탭으로 돌아간다
+      await openChooser(page, leaveLink);
+      await getDialog(page).getByRole("button", { name: `${recordTitle} 기록과 잇기` }).click();
+      await expect(getMain().getByRole("link", { name: "기록 보기", exact: true })).toBeVisible();
+      await getMain().getByRole("link", { name: "뒤로" }).tap();
+
+      // Assert: 캘린더는 "기록 남기기" 대신 "기록 보기", 하고 싶은 것은 완료로 옮겨 묻지 않는다
+      await expect(getViewLink(page, title)).toBeVisible();
+      await expect(getLeaveLink(page, title)).toHaveCount(0);
+      await page.getByRole("link", { name: "하고 싶은 것", exact: true }).locator("visible=true").tap();
+      await page.waitForURL(`**${TODOS_PATH}`);
+      await expect(getMain().getByRole("link", { name: `${title} 기록 보기` })).toBeVisible();
+      await expect(ask).toHaveCount(0);
+    } finally {
+      await deleteTodo();
       await deleteRecord();
       await deleteEvent();
     }
