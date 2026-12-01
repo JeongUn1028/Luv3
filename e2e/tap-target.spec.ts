@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Locator } from "@playwright/test";
 import { PHOTO_FIXTURE_PATH } from "./support/constants";
-import { createDisposableRecord, createDisposableRecords, setRecordTags } from "./support/seed";
+import { TODOS_PATH } from "@/lib/todos/list";
+import { createTestName } from "./support/names";
+import { createDisposableEvent, createDisposableRecord, createDisposableRecords, createDisposableTodo, linkTodoEvent, setRecordTags } from "./support/seed";
 import { expect, getScrollArea, openScreen, test } from "./support/test";
 
 const TAP_TARGET_SIZE = 44;
@@ -129,6 +131,31 @@ test.describe("누름 영역", () => {
     const up = page.getByRole("button", { name: /위로/ }).nth(1);
 
     expect({ 순서바꾸기: missedReorder, 위로: await getMissedPoints(up), 아래로: await getMissedPoints(down) }).toEqual({ 순서바꾸기: [], 위로: [], 아래로: [] });
+  });
+
+  test("하고 싶은 것의 지난 일정 묻기 칸의 완료·아직 버튼은 44px 영역을 눌러도 눌린다(#510)", async ({ page }, testInfo) => {
+    // Arrange: 지난 일정과 이어진 하고 싶은 것은 줄 아래에 다녀왔는지 묻는다
+    const [todoId, eventId] = [randomUUID(), randomUUID()];
+    const content = createTestName("E2E 묻기 누름", testInfo);
+    const deleteTodo = await createDisposableTodo({ id: todoId, content });
+    const deleteEvent = await createDisposableEvent({ id: eventId, title: content, date: "2019-10-05" });
+    try {
+      await linkTodoEvent(todoId, eventId);
+      const ask = page.locator("main").locator("visible=true").getByRole("group", { name: `${content}, 다녀오셨나요? 완료로 옮길까요?` });
+      await openScreen(page, TODOS_PATH, ask);
+
+      // Act
+      const missed = {
+        완료: await getMissedPoints(ask.getByRole("button", { name: "완료", exact: true })),
+        아직: await getMissedPoints(ask.getByRole("button", { name: "아직", exact: true })),
+      };
+
+      // Assert
+      expect(missed).toEqual({ 완료: [], 아직: [] });
+    } finally {
+      await deleteEvent();
+      await deleteTodo();
+    }
   });
 
   test("홈의 커플 사진 바꾸기 버튼은 44px 영역을 눌러도 눌린다", async ({ page }) => {

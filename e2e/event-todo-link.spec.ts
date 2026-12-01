@@ -153,6 +153,43 @@ test.describe("일정 폼에서 하고 싶은 것 잇기(#472)", () => {
     }
   });
 
+  test("연결 끊기를 누르면 그 줄이 사라져도 초점이 다음 줄의 연결 끊기로, 마지막 줄이면 잇기 버튼으로 간다(#510)", async ({ page }, testInfo) => {
+    // Arrange: 두 개를 이어 둔 일정
+    const [firstId, secondId, eventId] = [randomUUID(), randomUUID(), randomUUID()];
+    const first = createTestName("E2E 끊고 초점 1", testInfo);
+    const second = createTestName("E2E 끊고 초점 2", testInfo);
+    const deleteTodos = await Promise.all([createDisposableTodo({ id: firstId, content: first }), createDisposableTodo({ id: secondId, content: second })]);
+    const deleteEvent = await createDisposableEvent({ id: eventId, title: first, date: `${getMonth(testInfo)}-24` });
+    try {
+      await linkTodoEvent(firstId, eventId);
+      await linkTodoEvent(secondId, eventId);
+      await openEventEdit(page, eventId);
+      const main = getMain(page);
+      const rows = getLinkedList(page).getByRole("listitem");
+      await expect(rows).toHaveCount(2);
+      // 함께 만든 두 항목은 줄 순서가 정해져 있지 않으므로, 화면의 윗줄을 끊고 남은 줄을 본다
+      const lowerName = await rows.nth(1).getByRole("button").getAttribute("aria-label");
+
+      // Act: 윗줄을 키보드로 끊는다
+      await rows.first().getByRole("button").focus();
+      await page.keyboard.press("Enter");
+
+      // Assert
+      await expect(rows).toHaveCount(1);
+      await expect(main.getByRole("button", { name: lowerName ?? "", exact: true })).toBeFocused();
+
+      // Act: 남은 한 줄도 끊는다
+      await page.keyboard.press("Enter");
+
+      // Assert
+      await expect(getLinkedList(page)).toHaveCount(0);
+      await expect(main.getByRole("button", { name: "하고 싶은 것과 잇기" })).toBeFocused();
+    } finally {
+      await deleteEvent();
+      for (const deleteTodo of deleteTodos) await deleteTodo();
+    }
+  });
+
   test("고르는 창의 줄에 키보드 초점을 두면 초점 테두리가 목록 안에 그려져 창 양끝에서 잘리지 않는다(#506)", async ({ page }, testInfo) => {
     // Arrange: 줄이 창 양끝까지 닿고 목록은 스크롤 영역이라, 바깥에 그린 초점 테두리는 잘린다
     const deleteTodos = await Promise.all(

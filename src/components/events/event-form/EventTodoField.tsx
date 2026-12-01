@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactElement } from "react";
+import { useLayoutEffect, useRef, type ReactElement } from "react";
 import { FIELD_LABEL_CLASS_NAME } from "@/components/FormField";
 import { ModalDialog, PICKER_LIST_CLASS_NAME, PICKER_ROW_CLASS_NAME, type ModalDialogHandle } from "@/components/ModalDialog";
 import type { LinkedTodo } from "@/lib/events/form";
@@ -28,6 +28,23 @@ const BUTTON_CLASS_NAME = "press-card flex h-12 items-center justify-center roun
 export const EventTodoField = ({ linkedTodos, options, isDisabled: isBusy, isLocked, onChange }: EventTodoFieldProps): ReactElement => {
   const modalRef = useRef<ModalDialogHandle>(null);
   const isDisabled = isBusy || isLocked;
+  const listRef = useRef<HTMLUListElement>(null);
+  const pickButtonRef = useRef<HTMLButtonElement>(null);
+  // 끊은 줄의 순서. 누른 버튼이 줄과 함께 사라져 초점이 문서 처음으로 빠지므로, 다시 그린 뒤 같은 자리(다음 줄)나 잇기 버튼으로 옮긴다(#510)
+  const unlinkedIndexRef = useRef<number>(undefined);
+  useLayoutEffect(() => {
+    const index = unlinkedIndexRef.current;
+    if (index === undefined) return;
+    unlinkedIndexRef.current = undefined;
+    const unlinkButtons = listRef.current?.querySelectorAll("button") ?? [];
+    // 다음 줄 → 아래 잇기 버튼 → (더 고를 것이 없어 잇기 버튼이 없으면) 윗줄
+    (unlinkButtons[index] ?? pickButtonRef.current ?? unlinkButtons[index - 1])?.focus();
+  });
+
+  const handleUnlink = (index: number) => {
+    unlinkedIndexRef.current = index;
+    onChange(linkedTodos.filter((_, todoIndex) => todoIndex !== index));
+  };
 
   const handlePick = (todo: LinkedTodo) => {
     onChange([...linkedTodos, todo]);
@@ -40,15 +57,15 @@ export const EventTodoField = ({ linkedTodos, options, isDisabled: isBusy, isLoc
         하고 싶은 것
       </span>
       {linkedTodos.length > 0 && (
-        <ul aria-labelledby="event-todo-label" className="flex flex-col gap-2">
-          {linkedTodos.map((todo) => (
+        <ul ref={listRef} aria-labelledby="event-todo-label" className="flex flex-col gap-2">
+          {linkedTodos.map((todo, index) => (
             <li key={todo.id} className="flex min-h-12 items-center gap-2 rounded-[10px] border border-line pl-4">
               <span className="min-w-0 flex-1 truncate py-3 text-[15px] text-ink">{todo.content}</span>
               <button
                 type="button"
                 disabled={isDisabled}
                 aria-label={`${todo.content} 연결 끊기`}
-                onClick={() => onChange(linkedTodos.filter(({ id }) => id !== todo.id))}
+                onClick={() => handleUnlink(index)}
                 className="press-icon h-12 shrink-0 px-4 text-[13px] text-ink-sub hover:text-ink disabled:opacity-50"
               >
                 연결 끊기
@@ -60,6 +77,7 @@ export const EventTodoField = ({ linkedTodos, options, isDisabled: isBusy, isLoc
       {/* 더 고를 것이 없으면 두지 않는다. 처음 하나는 "잇기", 그다음부터는 "하나 더 잇기"다 */}
       {options.length > 0 && (
         <button
+          ref={pickButtonRef}
           type="button"
           disabled={isDisabled}
           aria-describedby="event-todo-label"

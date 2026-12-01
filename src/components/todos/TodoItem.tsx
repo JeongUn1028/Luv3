@@ -74,7 +74,7 @@ const toMotionClassName = ({ isJustAdded, strikePhase, isArriving }: Pick<TodoIt
 /** 지난 일정 묻기의 대답. [아직]은 누를 때 본 일정의 마지막 날을 기억한다 */
 export type TodoAskAnswer = { type: "done" } | { type: "notYet"; eventId: string; lastDay: string };
 
-const ASK_BUTTON_CLASS_NAME = `press-wide h-10 flex-1 rounded-[10px] text-[13px] ${SETTLE_TRANSITION_CLASS_NAME}`;
+const ASK_BUTTON_CLASS_NAME = `press-wide h-11 flex-1 rounded-[10px] text-[13px] ${SETTLE_TRANSITION_CLASS_NAME}`;
 
 interface TodoDoneAskProps {
   todo: Todo;

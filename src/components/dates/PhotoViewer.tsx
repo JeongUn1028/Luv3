@@ -91,7 +91,16 @@ const ViewerSlides = ({ photos, title, startIndex, onSelect, onDismiss }: Viewer
   const markShown = (photoId: string) => setShownIds((ids) => (ids.has(photoId) ? ids : new Set(ids).add(photoId)));
 
   return (
-    <div ref={focusRef} tabIndex={0} role="region" aria-roledescription="carousel" aria-label="사진, 좌우 화살표로 넘기기, 두 번 누르거나 두 손가락으로 확대" onKeyDown={handleKeyDown} className="flex min-h-0 flex-1 outline-none">
+    <div
+      ref={focusRef}
+      tabIndex={0}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="사진, 좌우 화살표로 넘기기, 두 번 누르거나 두 손가락으로 확대"
+      onKeyDown={handleKeyDown}
+      // 키보드로 열 때만 초점 테두리를 그린다(#510). outline-none을 함께 두면 테두리 모양까지 없애 키보드 초점도 안 보인다
+      className="flex min-h-0 flex-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+    >
       <div ref={viewportRef} className="min-h-0 flex-1 overflow-hidden">
         <div className="flex h-full touch-pan-y">
           {photos.map(({ id, original, display }, index) => (
