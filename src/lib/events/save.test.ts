@@ -233,6 +233,13 @@ describe("saveEvent 하고 싶은 것에 일정 잡기(#471·#495)", () => {
     expect(failure).toMatchObject({ isGone: true, message: "이 하고 싶은 것은 이미 지워졌어요. 목록에서 다시 확인해 주세요." });
   });
 
+  it("그사이 하고 싶은 것을 완료했으면(P0413) 목록에서 확인하라고 알린다(#508)", async () => {
+    // 하고 싶은 것에서 연 폼은 그 하나를 빼고 저장할 길이 없어 지워졌을 때처럼 다룬다
+    const failure = await scheduleWith({ scheduleTodo: createScheduleTodo([{ code: "P0413" }]) });
+
+    expect(failure).toMatchObject({ isGone: true, hasConflict: false, message: "이 하고 싶은 것은 그사이 완료했어요. 목록에서 다시 확인해 주세요." });
+  });
+
   it.each(["P0412", "P0409"])("그사이 다른 일정이 잡혔거나 상대가 고쳤으면(%s) 최신 내용을 불러오게 한다", async (code) => {
     const failure = await scheduleWith({ scheduleTodo: createScheduleTodo([{ code }]) });
 
@@ -296,6 +303,39 @@ describe("saveEvent 일정 폼에서 하고 싶은 것 잇기(#472·#495)", () =
     expect(taken).toMatchObject({ hasConflict: false, isGone: false, message: "고른 하고 싶은 것에 그사이 다른 일정이 이어졌어요. 다시 골라 주세요." });
   });
 
+  it("새 일정에서 고른 하고 싶은 것이 그사이 지워졌으면(P0002) 쓴 내용을 버리지 않고 함수가 알려 준 것만 빼게 한다(#508)", async () => {
+    const create = ({ error, draft = {} }: { error: SaveErrorCode & { hint?: string }; draft?: Partial<EventDraft> }) =>
+      saveEvent({
+        events: createFakeRevisionedTable<EventValues>().table,
+        detachOccurrence: createDetachOccurrence(),
+        todoSchedule: { todoIds: [TODO_ID, OTHER_TODO_ID], isPicked: true, scheduleTodos: createRpc([error]) },
+        draft: createDraft({ linkedTodos: [linked(TODO_ID), { id: OTHER_TODO_ID, content: "요트 타기" }], ...draft }),
+        eventId: undefined,
+        occurrenceDate: undefined,
+        newEventId: NEW_EVENT_ID,
+        revision: "r2",
+      });
+
+    expect(await create({ error: { code: "P0002", hint: `${OTHER_TODO_ID},40000000-0000-4000-8000-0000000000ff` } })).toEqual({
+      isGone: false,
+      hasConflict: false,
+      mayHaveSaved: false,
+      isTodoLinkUncertain: false,
+      goneTodoIds: [OTHER_TODO_ID],
+      message: "그사이 지워진 하고 싶은 것(‘요트 타기’)은 뺐어요. 이대로 다시 저장해 주세요.",
+    });
+    // 앞선 시도가 저장됐는지 몰라 잠갔으면 잠금을 그대로 둔다. 남은 것만 다시 보내면 앞선 시도가 만든 일정과 이어진 것이 같아 그 일정을 고친다
+    expect(await create({ error: { code: "P0002", hint: OTHER_TODO_ID }, draft: { isTodoLinkUncertain: true } })).toMatchObject({ isTodoLinkUncertain: true });
+    // 어느 것인지 모르면 쓴 내용만 남기고 다시 고르게 한다
+    expect(await create({ error: { code: "P0002" } })).toEqual({
+      isGone: false,
+      hasConflict: false,
+      mayHaveSaved: false,
+      isTodoLinkUncertain: false,
+      message: "고른 하고 싶은 것이 그사이 지워졌어요. 다시 골라 주세요.",
+    });
+  });
+
   it("고칠 때 하고 싶은 것을 바꿨으면 일정을 고친 뒤 고른 것과 폼을 열 때 이어져 있던 것으로 set_event_todos를 부른다", async () => {
     // Arrange
     const { table, calls } = createFakeRevisionedTable<EventValues>();
@@ -340,6 +380,51 @@ describe("saveEvent 일정 폼에서 하고 싶은 것 잇기(#472·#495)", () =
     expect(failure).toMatchObject({ message: "일정은 저장했지만 ‘요트 타기’에 그사이 다른 일정이 이어졌어요. 연결을 끊고 다시 저장해 주세요." });
   });
 
+  it("새로 더한 것을 그사이 완료했으면(P0413) 함수가 알려 준 그 하고 싶은 것의 이름으로 알린다(#508)", async () => {
+    const draft = createDraft({ linkedTodos: [linked(TODO_ID), { id: OTHER_TODO_ID, content: "요트 타기" }] });
+
+    const failure = await editWith({ draft, expectedTodoIds: [TODO_ID], setEventTodo: createRpc([{ code: "P0413", hint: OTHER_TODO_ID }]) });
+
+    expect(failure).toMatchObject({
+      hasConflict: false,
+      isTodoLinkUncertain: false,
+      message: "일정은 저장했지만 ‘요트 타기’에 그사이 완료 표시가 됐어요. 연결을 끊고 다시 저장해 주세요.",
+    });
+  });
+
+  it("새 일정에서 고른 것을 그사이 완료했으면(P0413) 쓴 내용을 남긴 채 그 하고 싶은 것을 빼게 하고, 어느 것인지 모르면 이름 없이 알린다(#508)", async () => {
+    const create = (error: SaveErrorCode & { hint?: string }) =>
+      saveEvent({
+        events: createFakeRevisionedTable<EventValues>().table,
+        detachOccurrence: createDetachOccurrence(),
+        todoSchedule: { todoIds: [TODO_ID, OTHER_TODO_ID], isPicked: true, scheduleTodos: createRpc([error]) },
+        draft: createDraft({ linkedTodos: [linked(TODO_ID), { id: OTHER_TODO_ID, content: "요트 타기" }] }),
+        eventId: undefined,
+        occurrenceDate: undefined,
+        newEventId: NEW_EVENT_ID,
+        revision: "r2",
+      });
+
+    expect(await create({ code: "P0413", hint: OTHER_TODO_ID })).toEqual({
+      isGone: false,
+      hasConflict: false,
+      mayHaveSaved: false,
+      isTodoLinkUncertain: false,
+      message: "‘요트 타기’에 그사이 완료 표시가 됐어요. 연결을 끊고 다시 저장해 주세요.",
+    });
+    expect(await create({ code: "P0413" })).toMatchObject({ message: "고른 하고 싶은 것에 그사이 완료 표시가 됐어요. 연결을 끊고 다시 저장해 주세요." });
+  });
+
+  it("새 일정이 저장됐는지 모르면 하고 싶은 것을 고르지 않았어도 고르기 칸을 잠근다(#508)", async () => {
+    // 앞선 시도가 하고 싶은 것 없이 일정을 만들었으면, 골라 다시 보낸 schedule_todos는 이어진 것이 달라 거부된다
+    const uncertain = await saveWith({ events: createFakeRevisionedTable<EventValues>({ insertError: LOST_RESPONSE }).table });
+    const rejected = await saveWith({ events: createFakeRevisionedTable<EventValues>({ insertError: { code: "42501" } }).table });
+
+    expect(uncertain).toMatchObject({ mayHaveSaved: true, isTodoLinkUncertain: true });
+    // 저장되지 않은 것이 분명하면 앞선 시도의 잠금을 그대로 둔다(폼이 앞선 값을 쓴다)
+    expect(rejected).not.toHaveProperty("isTodoLinkUncertain");
+  });
+
   it("일정을 고치지 못했으면 연결도 바꾸지 않는다", async () => {
     const setEventTodo = createRpc();
     const { table } = createFakeRevisionedTable<EventValues>({ updateResults: NO_UPDATED_ROWS });
@@ -362,12 +447,31 @@ describe("saveEvent 일정 폼에서 하고 싶은 것 잇기(#472·#495)", () =
   it.each([
     ["P0409", { hasConflict: true, message: "일정은 저장했지만 그사이 하고 싶은 것 연결이 바뀌었어요. 불러와 확인해 주세요." }],
     ["P0412", { hasConflict: false, message: "일정은 저장했지만 고른 하고 싶은 것에 그사이 다른 일정이 이어졌어요. 다시 골라 주세요." }],
-    ["P0002", { isGone: false, hasConflict: false, message: "일정은 저장했지만 고른 하고 싶은 것이 그사이 지워졌어요. 다시 골라 주세요." }],
     ["42501", { hasConflict: false, message: "일정은 저장했지만 하고 싶은 것과 잇지 못했어요. 다시 저장해 주세요." }],
   ])("연결을 바꾸지 못하면(%s) 일정은 저장됐다고 함께 알리고, 다시 저장할 수 있게 저장됐을 수 있는 판으로 둔다", async (code, expected) => {
     const failure = await editWith({ draft: createDraft({ linkedTodos: [linked(TODO_ID)] }), expectedTodoIds: [], setEventTodo: createRpc([{ code }]) });
 
     expect(failure).toMatchObject({ ...expected, mayHaveSaved: true, isTodoLinkUncertain: false });
+  });
+
+  it("더한 하고 싶은 것이 그사이 지워졌으면(P0002) 함수가 알려 준 것만 빼게 하고 일정은 저장됐다고 함께 알린다(#508)", async () => {
+    const draft = createDraft({ linkedTodos: [linked(TODO_ID), { id: OTHER_TODO_ID, content: "요트 타기" }] });
+
+    const failure = await editWith({ draft, expectedTodoIds: [TODO_ID], setEventTodo: createRpc([{ code: "P0002", hint: OTHER_TODO_ID }]) });
+
+    expect(failure).toMatchObject({
+      isGone: false,
+      mayHaveSaved: true,
+      isTodoLinkUncertain: false,
+      goneTodoIds: [OTHER_TODO_ID],
+      message: "일정은 저장했지만 그사이 지워진 하고 싶은 것(‘요트 타기’)은 뺐어요. 이대로 다시 저장해 주세요.",
+    });
+  });
+
+  it("잇는 사이 일정이 지워졌으면(hint 없는 P0002) 하고 싶은 것이 아니라 일정이 지워졌다고 알린다(#508)", async () => {
+    const failure = await editWith({ draft: createDraft({ linkedTodos: [linked(TODO_ID)] }), expectedTodoIds: [], setEventTodo: createRpc([{ code: "P0002" }]) });
+
+    expect(failure).toMatchObject({ isGone: true, isTodoLinkUncertain: false, message: "이 일정은 이미 지워졌어요. 캘린더에서 다시 확인해 주세요." });
   });
 
   it("두 번 다 응답이 끊기면 잇기가 저장됐을 수 있다고 알린다", async () => {

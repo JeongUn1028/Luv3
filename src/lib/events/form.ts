@@ -37,6 +37,16 @@ export const orderLinkedTodos = (todos: readonly LinkedTodo[], initialTodos: rea
 };
 
 /**
+ * 그사이 지워진 하고 싶은 것을 고른 목록에서 뺀다(#508). 남은 것이 없으면 처음(이어진 것 없음)과 같게 undefined로 둔다(빈 배열로 두지 않는다).
+ *
+ * @example removeGoneTodos(draft.linkedTodos, failure.goneTodoIds) // [{ id: "t2", content: "요트 타기" }]
+ */
+export const removeGoneTodos = (todos: readonly LinkedTodo[] | undefined, goneTodoIds: readonly string[]): LinkedTodo[] | undefined => {
+  const remaining = (todos ?? []).filter(({ id }) => !goneTodoIds.includes(id));
+  return remaining.length > 0 ? remaining : undefined;
+};
+
+/**
  * 두 id 목록이 순서와 상관없이 같은 하고 싶은 것들인지. 일정 폼은 이 결과로 저장할 때 연결을 바꿀지 정한다(#495).
  *
  * @example isSameTodoIds(["t1", "t2"], ["t2", "t1"]) // true
@@ -69,7 +79,10 @@ export interface EventDraft {
   newEventId?: string;
   /** 저장해도 되는 판 번호: 불러온 판과, 저장됐을 수 있는 내 앞선 시도의 판. 이 밖이면 상대가 고친 것이라 거부된다(#161) */
   expectedRevisions?: string[];
-  /** 하고 싶은 것 잇기를 보냈는데 됐는지 모르는지(#472). 그때는 고른 것을 바꾸지 못하게 해, 다시 저장하면 같은 값을 보내 확실히 끝내게 한다 */
+  /**
+   * 하고 싶은 것 잇기를 보냈는데 됐는지 모르는지(#472). 하고 싶은 것 없이 보낸 새 일정이 저장됐는지 모를 때도 켠다(#508).
+   * 그때는 고른 것을 바꾸지 못하게 해, 다시 저장하면 같은 값을 보내 확실히 끝내게 한다
+   */
   isTodoLinkUncertain?: boolean;
   /** 상대가 먼저 고쳐 저장이 거부됐는지. 다시 저장해도 거부되므로 최신 내용을 불러오게 한다 */
   hasConflict?: boolean;

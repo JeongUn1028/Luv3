@@ -5,7 +5,7 @@ import { toKstDate } from "@/lib/anniversary";
 import { isCalendarMonthUrl, toCalendarHref } from "@/lib/calendar/month";
 import { deletingStore, toEventDayPrefix } from "@/lib/deleting";
 import { getDateAfterSave } from "@/lib/events/edit-scope";
-import { toTodoIds, type EventDraft } from "@/lib/events/form";
+import { removeGoneTodos, toTodoIds, type EventDraft } from "@/lib/events/form";
 import { canShowEventBeforeSave, pendingEventStore, toPendingCalendarEvent } from "@/lib/events/pending";
 import { EVENT_NOT_SENT_FAILURE, type EventSaveFailure, saveEvent } from "@/lib/events/save";
 import type { LeavableSave } from "@/lib/navigation/use-leavable-save";
@@ -142,6 +142,8 @@ export const useEventSave = ({
         newEventId,
         // 이번에 잇기를 보내지 못했으면 앞선 시도의 상태를 그대로 둔다
         isTodoLinkUncertain: failure.isTodoLinkUncertain ?? draft.isTodoLinkUncertain,
+        // 그사이 지워진 하고 싶은 것은 고른 목록에서 뺀다. 쓴 내용은 그대로라 남은 것으로 다시 저장하면 된다(#508)
+        ...(failure.goneTodoIds && { linkedTodos: removeGoneTodos(draft.linkedTodos, failure.goneTodoIds) }),
         ...toFailedSaveFields({ failure, expectedRevisions: draft.expectedRevisions, revision }),
       };
       setDraft((current) => ({ ...current, ...failedFields }));
