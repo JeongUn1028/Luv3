@@ -3,6 +3,7 @@ import {
   getMinDateAfterStart,
   isSameTodoIds,
   orderLinkedTodos,
+  removeGoneTodos,
   createEmptyEventDraft,
   toEditableEvent,
   toEventDraft,
@@ -267,5 +268,19 @@ describe("toEditableEvent", () => {
       author: null,
     };
     expect(toEditableEvent(row).authorNickname).toBeUndefined();
+  });
+});
+
+describe("removeGoneTodos", () => {
+  const first = { id: "t1", content: "회 먹기" };
+  const second = { id: "t2", content: "요트 타기" };
+
+  it("지워진 하고 싶은 것만 빼고 고른 순서는 그대로 둔다(#508)", () => {
+    expect(removeGoneTodos([first, second], ["t1"])).toEqual([second]);
+  });
+
+  it("모두 지워졌으면 처음(이어진 것 없음)과 같게 비운다", () => {
+    expect(removeGoneTodos([first], ["t1"])).toBeUndefined();
+    expect(removeGoneTodos(undefined, ["t1"])).toBeUndefined();
   });
 });
