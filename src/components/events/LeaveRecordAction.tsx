@@ -10,6 +10,7 @@ import { formatRecordShortDate } from "@/lib/dates/record-date-format";
 import { fetchLinkableRecords, linkRecordToEvent, toEventLinkMessage, type LinkableRecord } from "@/lib/dates/event-link";
 import { toEventRecordHref, type EventRecordLink } from "@/lib/events/record-link";
 import { refreshOutsideForm } from "@/lib/navigation/refresh-outside-form";
+import { markAllScreensStale } from "@/lib/navigation/screen-freshness";
 import { FORWARD_TRANSITION } from "@/lib/navigation/transition";
 
 const LOAD_FAILED_MESSAGE = "이미 쓴 기록을 불러오지 못했어요. 새 기록은 쓸 수 있어요.";
@@ -19,7 +20,7 @@ interface LeaveRecordActionProps {
   link: Extract<EventRecordLink, { kind: "leave" }>;
   eventTitle?: string;
   className: string;
-  /** 이은 뒤 화면을 새로 받지 않고 부른 쪽이 버튼을 바꾼다. 고치던 내용이 있는 일정 고치기 화면에 쓴다(새로 받으면 폼을 새로 그린다) */
+  /** 이은 뒤 화면을 새로 받지 않고 부른 쪽이 버튼을 바꾼다. 고치던 내용이 있는 일정 고치기 화면에 쓴다(새로 받으면 폼을 새로 그린다). 다른 화면은 오래된 것으로 친다 */
   onLinked?: (recordId: string) => void;
 }
 
@@ -85,6 +86,9 @@ export const LeaveRecordAction = ({ eventId, link, eventTitle, className, onLink
       // 새 화면을 기다리지 않고 창을 닫고 버튼을 "기록 보기"로 바꿔, 예전 "기록 남기기"를 다시 누를 수 없게 한다
       modalRef.current?.close();
       if (onLinked) {
+        // 쓰던 폼은 새로 받지 않지만, 받아 둔 다른 화면(캘린더의 "기록 남기기", 이어진 하고 싶은 것의 완료 #473)은 낡았다.
+        // 오래된 것으로 쳐 두면 돌아가거나 탭으로 옮길 때 새로 받는다(#509)
+        markAllScreensStale();
         onLinked(recordId);
         return;
       }
