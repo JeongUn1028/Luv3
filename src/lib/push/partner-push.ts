@@ -7,6 +7,7 @@ import { toCalendarHref } from "@/lib/calendar/month";
 import { COMMENTS_HEADING_ID } from "@/lib/comments/comment";
 import { toRecordHref } from "@/lib/dates/record-href";
 import { isObject, isUuid } from "@/lib/guards";
+import { toScrollTargetHash } from "@/lib/navigation/scroll-target";
 import { TODOS_PATH } from "@/lib/todos/list";
 import type { PushMessage } from "./message";
 import type { StoredPushSubscription } from "./send";
@@ -115,34 +116,36 @@ export const toCommentPushMessage = ({ nickname, recordId }: CommentPushParams):
 
 export interface EventPushParams {
   nickname: string;
+  eventId: string;
   /** 일정 날짜. 반복 일정은 첫날이다 */
   date: string;
 }
 
 /**
- * 새 일정 알림. 누르면 캘린더의 그 날을 연다.
+ * 새 일정 알림. 누르면 캘린더의 그 날을 열고 그 일정 줄로 내려간다(#543).
  *
- * @example toEventPushMessage({ nickname: "진아", date: "2026-11-20" })
- * // { title: "진아님이 일정을 추가했어요", body: "", url: "/calendar?month=2026-11&date=2026-11-20" }
+ * @example toEventPushMessage({ nickname: "진아", eventId, date: "2026-11-20" })
+ * // { title: "진아님이 일정을 추가했어요", body: "", url: "/calendar?month=2026-11&date=2026-11-20#event-<id>" }
  */
-export const toEventPushMessage = ({ nickname, date }: EventPushParams): PushMessage => ({
+export const toEventPushMessage = ({ nickname, eventId, date }: EventPushParams): PushMessage => ({
   title: `${nickname}님이 일정을 추가했어요`,
   body: "",
-  url: toCalendarHref({ date }),
+  url: `${toCalendarHref({ date })}${toScrollTargetHash("event", eventId)}`,
 });
 
 export interface TodoPushParams {
   nickname: string;
+  todoId: string;
 }
 
 /**
- * 새 할 일(하고 싶은 것) 알림(#376). 누르면 할 일 화면을 연다. 항목 하나를 여는 화면이 없어 목록으로 간다.
+ * 새 할 일(하고 싶은 것) 알림(#376). 항목 하나를 여는 화면이 없어 누르면 할 일 목록을 열고 그 줄로 내려가 잠깐 표시한다(#543).
  *
- * @example toTodoPushMessage({ nickname: "진아" })
- * // { title: "진아님이 하고 싶은 것을 추가했어요", body: "", url: "/todos" }
+ * @example toTodoPushMessage({ nickname: "진아", todoId })
+ * // { title: "진아님이 하고 싶은 것을 추가했어요", body: "", url: "/todos#todo-<id>" }
  */
-export const toTodoPushMessage = ({ nickname }: TodoPushParams): PushMessage => ({
+export const toTodoPushMessage = ({ nickname, todoId }: TodoPushParams): PushMessage => ({
   title: `${nickname}님이 하고 싶은 것을 추가했어요`,
   body: "",
-  url: TODOS_PATH,
+  url: `${TODOS_PATH}${toScrollTargetHash("todo", todoId)}`,
 });

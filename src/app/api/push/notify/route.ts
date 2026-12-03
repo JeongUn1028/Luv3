@@ -66,11 +66,11 @@ const loadMessage = async (supabase: ServerClient, { kind, id }: PartnerPushBody
   if (kind === "todo") {
     const { data, error } = await supabase.from("todos").select("id").eq("id", id).maybeSingle();
     if (error) throw new Error(`알릴 할 일을 읽지 못했습니다: ${error.message}`, { cause: error });
-    return data ? toTodoPushMessage({ nickname }) : undefined;
+    return data ? toTodoPushMessage({ nickname, todoId: id }) : undefined;
   }
   const { data, error } = await supabase.from("events").select("date").eq("id", id).maybeSingle();
   if (error) throw new Error(`알릴 일정을 읽지 못했습니다: ${error.message}`, { cause: error });
-  return data ? toEventPushMessage({ nickname, date: data.date }) : undefined;
+  return data ? toEventPushMessage({ nickname, eventId: id, date: data.date }) : undefined;
 };
 
 /**

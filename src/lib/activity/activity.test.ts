@@ -35,9 +35,9 @@ describe("toActivityDays", () => {
     // Assert
     expect(today?.items.map(({ kind, title, detail, href }) => ({ kind, title, detail, href }))).toEqual([
       { kind: "comment", title: "진아님이 댓글을 남겼어요", detail: "“다음엔 겨울에 또 가자” · 성수 카페 투어", href: `/dates/${RECORD_ID}#record-comments` },
-      { kind: "event", title: "진아님이 일정을 추가했어요", detail: "크리스마스 마켓 · 12월 20일 일", href: "/calendar?month=2026-12&date=2026-12-20" },
+      { kind: "event", title: "진아님이 일정을 추가했어요", detail: "크리스마스 마켓 · 12월 20일 일", href: "/calendar?month=2026-12&date=2026-12-20#event-e1" },
       { kind: "record", title: "진아님이 기록을 남겼어요", detail: "성수 카페 투어 · 11월 29일 일", href: `/dates/${RECORD_ID}` },
-      { kind: "todo", title: "진아님이 하고 싶은 것을 추가했어요", detail: "한강에서 라면 먹기", href: "/todos" },
+      { kind: "todo", title: "진아님이 하고 싶은 것을 추가했어요", detail: "한강에서 라면 먹기", href: "/todos#todo-t1" },
     ]);
   });
 

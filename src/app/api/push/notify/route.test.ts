@@ -177,7 +177,7 @@ describe("POST /api/push/notify", () => {
     );
   });
 
-  it("새 일정이면 캘린더의 그 날로 가는 알림을 보낸다", async () => {
+  it("새 일정이면 캘린더 그 날의 그 일정 줄로 가는 알림을 보낸다", async () => {
     // Arrange
     const calls = fakeSupabase({
       rows: { events: { date: "2026-11-20" } },
@@ -193,11 +193,11 @@ describe("POST /api/push/notify", () => {
     expect(calls.reads).toEqual([{ table: "events", columns: "date", id: EVENT_ID }]);
     expect(send).toHaveBeenCalledWith(
       subscription("phone"),
-      JSON.stringify({ title: "진아님이 일정을 추가했어요", body: "", url: "/calendar?month=2026-11&date=2026-11-20", badge: 1 }),
+      JSON.stringify({ title: "진아님이 일정을 추가했어요", body: "", url: `/calendar?month=2026-11&date=2026-11-20#event-${EVENT_ID}`, badge: 1 }),
     );
   });
 
-  it("새 할 일이면 할 일 화면으로 가는 알림을 보낸다", async () => {
+  it("새 할 일이면 할 일 화면의 그 줄로 가는 알림을 보낸다", async () => {
     // Arrange
     const calls = fakeSupabase({ rows: { todos: { id: TODO_ID } }, claim: ready({ badge: 2, subscriptions: [subscription("phone")] }) });
     const send = vi.fn<SendToSubscription>(() => Promise.resolve());
@@ -211,7 +211,7 @@ describe("POST /api/push/notify", () => {
     expect(calls.reads).toEqual([{ table: "todos", columns: "id", id: TODO_ID }]);
     expect(send).toHaveBeenCalledWith(
       subscription("phone"),
-      JSON.stringify({ title: "진아님이 하고 싶은 것을 추가했어요", body: "", url: "/todos", badge: 2 }),
+      JSON.stringify({ title: "진아님이 하고 싶은 것을 추가했어요", body: "", url: `/todos#todo-${TODO_ID}`, badge: 2 }),
     );
   });
 

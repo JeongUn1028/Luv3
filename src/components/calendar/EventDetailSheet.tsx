@@ -10,7 +10,7 @@ import type { CalendarEvent } from "@/lib/events/calendar";
 import type { EventRecordLink } from "@/lib/events/record-link";
 import { formatEventPeriod, formatRepeatRule, toEventEditHref } from "@/lib/events/recurrence";
 import { FORWARD_TRANSITION } from "@/lib/navigation/transition";
-import { requestTodoFocus } from "@/lib/todos/focus";
+import { requestScrollTarget } from "@/lib/navigation/scroll-target";
 import { TODOS_PATH } from "@/lib/todos/list";
 
 interface EventDetailSheetProps {
@@ -66,7 +66,7 @@ export const EventDetailSheet = ({ ref, event, recordLink, onLeave }: EventDetai
                       href={TODOS_PATH}
                       transitionTypes={FORWARD_TRANSITION}
                       onClick={() => {
-                        requestTodoFocus(todo.id);
+                        requestScrollTarget("todo", todo.id);
                         onLeave();
                       }}
                       className="text-accent underline underline-offset-[3px]"

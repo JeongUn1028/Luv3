@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isMotionReduced, revealInScrollArea } from "@/components/reveal-in-scroll-area";
 import { toCheckboxId } from "@/components/todos/TodoItem";
-import { takeTodoFocus } from "@/lib/todos/focus";
+import { useScrollTarget } from "@/components/use-scroll-target";
 import type { PendingTodo } from "@/lib/todos/pending";
 
 /** 완료 줄긋기 단계: 그 자리에서 선을 긋고 머무는 중 → 사라지는 중 */
@@ -16,8 +17,6 @@ const ARRIVE_MS = 250;
 /** 새 항목 표시(`todo-just-added`)의 길이 */
 const JUST_ADDED_MS = 1800;
 
-const isMotionReduced = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 const without = <Value>(map: ReadonlyMap<string, Value>, key: string): ReadonlyMap<string, Value> => {
   if (!map.has(key)) return map;
   const next = new Map(map);
@@ -30,24 +29,6 @@ const withoutId = (ids: ReadonlySet<string>, id: string): ReadonlySet<string> =>
   const next = new Set(ids);
   next.delete(id);
   return next;
-};
-
-/** 가장 가까운 세로 스크롤 영역(화면 틀의 ScrollArea) */
-const findScrollParent = (element: HTMLElement): HTMLElement | undefined => {
-  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-    if (/(auto|scroll)/.test(getComputedStyle(parent).overflowY)) return parent;
-  }
-  return undefined;
-};
-
-/** 그 줄이 스크롤 영역 안에 다 보이게 그 영역만 옮긴다. `scrollIntoView`는 문서까지 옮겨 아이폰 홈 화면 앱의 고정된 틀이 밀릴 수 있다(#51) */
-const revealInScrollParent = (row: HTMLElement): void => {
-  const scroller = findScrollParent(row);
-  if (!scroller) return;
-  const rowRect = row.getBoundingClientRect();
-  const scrollerRect = scroller.getBoundingClientRect();
-  const offset = rowRect.top < scrollerRect.top ? rowRect.top - scrollerRect.top : Math.max(0, rowRect.bottom - scrollerRect.bottom);
-  if (offset !== 0) scroller.scrollTo({ top: scroller.scrollTop + offset, behavior: isMotionReduced() ? "auto" : "smooth" });
 };
 
 // 이미 표시한 새 항목. 목록을 다시 만들어도 같은 항목을 또 표시하지 않게 컴포넌트 밖에 둔다
@@ -123,38 +104,45 @@ export const useStrikingTodos = (): StrikingTodos => {
   return { strikePhases, arrivingIds, startStrike, cancelStrike, resetStrikes };
 };
 
+/** `useJustAddedTodo`에 넘기는 값 */
+export interface UseJustAddedTodoParams {
+  /** 저장 중인 항목(#345) */
+  pendingTodos: readonly PendingTodo[];
+  /** 지금 목록에 그리는 항목 id. 다른 화면이 가리킨 줄은 목록에 들어온 뒤에 표시한다 */
+  shownIds: ReadonlySet<string>;
+}
+
 /**
  * 폼에서 막 저장한 새 항목의 id. 목록에 처음 보이면 그 줄이 보이게 스크롤하고 잠깐 표시한다(#347).
  * 새 항목은 저장을 기다리지 않고 목록으로 돌아올 때 저장 중인 항목(#345)으로 먼저 보이므로, 그때를 "막 더함"으로 본다.
  * 폼은 목록의 기억한 스크롤 자리를 지우고 돌아온다(`TodoForm`). 기억한 자리로 되돌리기가 이 스크롤을 덮지 않게 한다.
- * 캘린더 일정 읽기 창에서 이어진 하고 싶은 것을 눌러 왔을 때(#471, `requestTodoFocus`)도 그 줄을 같은 방법으로 보여 준다.
+ * 캘린더 일정 읽기 창에서 이어진 하고 싶은 것을 눌러 왔을 때(#471)와 알림·알림 기록 줄로 왔을 때(#543, `useScrollTarget`)도
+ * 그 줄을 같은 방법으로 보여 준다. 받아 둔 목록을 먼저 보여 주고 새로 받는 동안에는 그 줄이 아직 없어, 목록에 들어올 때까지 기다린다.
+ * 그사이 지워져 끝내 들어오지 않으면 표시하지 않고, 화면을 떠나면 잊는다.
  *
- * @example const { justAddedId } = useJustAddedTodo(pendingTodos);
+ * @example const { justAddedId } = useJustAddedTodo({ pendingTodos, shownIds });
  */
-export const useJustAddedTodo = (pendingTodos: readonly PendingTodo[]): { justAddedId: string | undefined; clearJustAdded: () => void } => {
+export const useJustAddedTodo = ({ pendingTodos, shownIds }: UseJustAddedTodoParams): { justAddedId: string | undefined; clearJustAdded: () => void } => {
   const [justAddedId, setJustAddedId] = useState<string>();
+  const [requestedId, setRequestedId] = useState<string>();
   // 새 항목이 처음 보인 그 그림에서 표시를 정한다. 효과에서 정하면 표시 없이 한 번 더 그린다
   const added = pendingTodos.find(({ id, isNew }) => isNew && !revealedTodoIds.has(id));
   if (added) {
     revealedTodoIds.add(added.id);
     setJustAddedId(added.id);
   }
-  useEffect(() => {
-    // 다른 화면이 남긴 줄은 바깥 값이라 그린 뒤에 꺼낸다. 다녀온 목록은 숨겨 둔 채 남아 있다가 다시 보일 때 효과가 다시 돈다.
-    // 다음 그림에서 꺼내, 효과가 곧바로 정리되면(개발 모드의 두 번 실행) 꺼내지 않고 다음 실행이 꺼낸다
-    const frame = requestAnimationFrame(() => {
-      const todoId = takeTodoFocus();
-      if (todoId) setJustAddedId(todoId);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
+  if (requestedId !== undefined && shownIds.has(requestedId)) {
+    setRequestedId(undefined);
+    setJustAddedId(requestedId);
+  }
+  useScrollTarget("todo", setRequestedId);
 
   useEffect(() => {
     if (!justAddedId) return;
     // 그려진 뒤에 옮긴다. 같은 그림의 효과 순서와 상관없이 스크롤 영역의 자리 맞추기가 먼저 끝난다
     const frame = requestAnimationFrame(() => {
       const row = document.getElementById(toCheckboxId(justAddedId))?.closest("li");
-      if (row) revealInScrollParent(row);
+      if (row) revealInScrollArea(row);
     });
     const timer = setTimeout(() => setJustAddedId(undefined), JUST_ADDED_MS);
     return () => {
@@ -163,5 +151,11 @@ export const useJustAddedTodo = (pendingTodos: readonly PendingTodo[]): { justAd
     };
   }, [justAddedId]);
 
-  return { justAddedId, clearJustAdded: () => setJustAddedId(undefined) };
+  return {
+    justAddedId,
+    clearJustAdded: () => {
+      setJustAddedId(undefined);
+      setRequestedId(undefined);
+    },
+  };
 };
