@@ -67,19 +67,19 @@ describe("알림 문구", () => {
     });
   });
 
-  it("새 일정 알림은 추가한 사람만 알리고 캘린더의 그 날을 연다", () => {
-    expect(toEventPushMessage({ nickname: "진아", date: "2026-11-20" })).toEqual({
+  it("새 일정 알림은 추가한 사람만 알리고 캘린더의 그 날을 열어 그 일정 줄을 가리킨다", () => {
+    expect(toEventPushMessage({ nickname: "진아", eventId: ID, date: "2026-11-20" })).toEqual({
       title: "진아님이 일정을 추가했어요",
       body: "",
-      url: "/calendar?month=2026-11&date=2026-11-20",
+      url: `/calendar?month=2026-11&date=2026-11-20#event-${ID}`,
     });
   });
 
-  it("할 일 알림은 추가한 사람만 알리고 할 일 화면을 연다", () => {
-    expect(toTodoPushMessage({ nickname: "진아" })).toEqual({
+  it("할 일 알림은 추가한 사람만 알리고 할 일 화면을 열어 그 줄을 가리킨다", () => {
+    expect(toTodoPushMessage({ nickname: "진아", todoId: ID })).toEqual({
       title: "진아님이 하고 싶은 것을 추가했어요",
       body: "",
-      url: "/todos",
+      url: `/todos#todo-${ID}`,
     });
   });
 });

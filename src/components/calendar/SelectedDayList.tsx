@@ -20,6 +20,7 @@ import { formatEventPeriod, formatRepeatRule } from "@/lib/events/recurrence";
 import type { HolidayNames } from "@/lib/holidays/holidays";
 import { FORWARD_TRANSITION } from "@/lib/navigation/transition";
 import { EventDetailSheet } from "./EventDetailSheet";
+import { EVENT_ROW_ATTRIBUTE, useRevealTargetEvent } from "./use-reveal-target-event";
 
 interface SelectedDayListProps {
   selectedDate: string;
@@ -58,6 +59,7 @@ const MonthLoadFailed = ({ onRetry }: { onRetry: () => void }): ReactElement => 
 /**
  * 캘린더에서 고른 날: 날짜 머리글과 "일정 추가", 그날의 기념일·공휴일·기록·일정 줄.
  * 일정 줄을 누르면 아래에서 읽기 창을 연다(#352). 폼에서 저장 중인 일정(#345)은 흐리게 두어 누를 수 없게 한다.
+ * 알림으로 왔으면 그 일정 줄이 보이게 내려간다(#543).
  *
  * @example <SelectedDayList selectedDate="2026-11-16" today="2026-11-16" holidayNames={holidayNames} records={records} events={events} />
  */
@@ -74,6 +76,7 @@ export const SelectedDayList = ({
   const holiday = holidayNames[selectedDate];
   const isEmptyDay = !anniversary && !holiday && records.length === 0 && events.length === 0;
   const sheetRef = useRef<ModalDialogHandle>(null);
+  useRevealTargetEvent({ selectedDate, eventIds: monthStatus === undefined ? events.map(({ id }) => id) : [] });
   // 닫히는 동안에도 내용을 그리도록 마지막으로 연 일정을 남긴다. 열린 동안 목록이 새로 오면(고친 뒤 등) 새 내용을 보여 준다
   const [lastOpenedEvent, setOpenedEvent] = useState<ShownEvent | undefined>(undefined);
   const openedEvent = lastOpenedEvent && (events.find(({ id, date }) => id === lastOpenedEvent.id && date === lastOpenedEvent.date) ?? lastOpenedEvent);
@@ -140,7 +143,8 @@ export const SelectedDayList = ({
             const { isPending = false } = event;
             const recordLink = isPending ? undefined : getEventRecordLink(event, today);
             return (
-              <li key={event.id} className="flex gap-2">
+              // 알림으로 왔을 때 이 줄을 찾는 표시
+              <li key={event.id} {...{ [EVENT_ROW_ATTRIBUTE]: event.id }} className="flex gap-2">
                 {/* 저장 중인 일정은 아직 서버에 없을 수 있어 열지 않는다 */}
                 <button
                   type="button"

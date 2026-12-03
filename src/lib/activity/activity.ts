@@ -86,9 +86,9 @@ const toMessageAndDetail = (row: ActivityRow, today: string): { kind: ActivityKi
       };
     case "event":
       if (!row.on_date) return undefined;
-      return { kind: "event", message: toEventPushMessage({ nickname, date: row.on_date }), detail: `${row.content} · ${formatDay(row.on_date, today)}` };
+      return { kind: "event", message: toEventPushMessage({ nickname, eventId: row.target_id, date: row.on_date }), detail: `${row.content} · ${formatDay(row.on_date, today)}` };
     case "todo":
-      return { kind: "todo", message: toTodoPushMessage({ nickname }), detail: row.content };
+      return { kind: "todo", message: toTodoPushMessage({ nickname, todoId: row.target_id }), detail: row.content };
     default:
       return undefined;
   }

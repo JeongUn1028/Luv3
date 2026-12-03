@@ -6,6 +6,7 @@ import { refreshOutsideForm } from "@/lib/navigation/refresh-outside-form";
 import { markAllScreensStale } from "@/lib/navigation/screen-freshness";
 import { FORWARD_TRANSITION } from "@/lib/navigation/transition";
 import { PUSH_OPEN_MESSAGE } from "@/lib/push/message";
+import { parseScrollTarget, requestScrollTarget } from "@/lib/navigation/scroll-target";
 import { getPushOpenAction, type PushOpenRequest, readPendingPushOpen, readPushOpen } from "@/lib/push/open-message";
 import { takePendingPushOpen } from "@/lib/push/pending-open";
 
@@ -41,15 +42,20 @@ export const PushOpenListener = (): null => {
         lastClickId = id;
       }
       const action = getPushOpenAction(path, window.location);
+      // 방금 그 화면으로 문서를 받았으면 이미 새것이고, `#` 자리는 화면이 맞춘 뒤 지웠을 수 있다(#543). 다시 옮기면 방문 기록만 늘어난다
+      if (isJustLoaded && action !== "navigate") return;
       // 보고 있는 화면의 알림(새 댓글 등)이면 옮기지 않고 새로 받는다. 같은 주소로 옮기면 방문 기록만 하나 늘어난다
       if (action === "refresh") {
-        if (!isJustLoaded) refreshScreen();
+        refreshScreen();
         return;
       }
-      // `#` 뒤만 다르면 라우터는 자리만 옮기고 서버에서 다시 받지 않는다(#519). 댓글 알림은 상세 + `#record-comments`다
       if (action === "move-and-refresh") {
-        router.push(path);
-        if (!isJustLoaded) refreshScreen();
+        // 보고 있는 목록의 한 줄을 가리키면(#543) 주소는 두고 그 줄을 남긴 뒤 새로 받는다. 화면이 새 줄이 들어오면 그리로 내려간다
+        const target = parseScrollTarget(path.slice(path.indexOf("#")));
+        if (target) requestScrollTarget(target.kind, target.id);
+        // `#` 뒤만 다르면 라우터는 자리만 옮기고 서버에서 다시 받지 않는다(#519). 댓글 알림은 상세 + `#record-comments`다
+        else router.push(path);
+        refreshScreen();
         return;
       }
       // 알림은 상대가 바꾼 것을 보라는 뜻이다. 30초 안에 본 탭은 받아 둔 내용을 다시 쓰므로(#405) 도착한 뒤 새로 받게 한다

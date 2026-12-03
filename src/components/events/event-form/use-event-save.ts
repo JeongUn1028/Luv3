@@ -8,11 +8,11 @@ import { getDateAfterSave } from "@/lib/events/edit-scope";
 import { removeGoneTodos, toTodoIds, type EventDraft } from "@/lib/events/form";
 import { canShowEventBeforeSave, pendingEventStore, toPendingCalendarEvent } from "@/lib/events/pending";
 import { EVENT_NOT_SENT_FAILURE, type EventSaveFailure, saveEvent } from "@/lib/events/save";
+import { requestScrollTarget } from "@/lib/navigation/scroll-target";
 import type { LeavableSave } from "@/lib/navigation/use-leavable-save";
 import { requestPartnerPush } from "@/lib/push/request-partner-push";
 import { toFailedSaveFields } from "@/lib/revision";
 import { withLoadedClient } from "@/lib/supabase/load-client";
-import { requestTodoFocus } from "@/lib/todos/focus";
 import { TODOS_PATH } from "@/lib/todos/list";
 
 interface UseEventSaveParams {
@@ -113,7 +113,7 @@ export const useEventSave = ({
     // 목록은 다음 그림에서 꺼내므로 옮기기를 시작한 뒤에 남겨도 된다. 여러 개를 이었으면 첫 줄을 보여 준다(#495)
     else if (isFromTodos) {
       const focusTodoId = todoId ?? scheduleTodoIds[0];
-      if (focusTodoId) requestTodoFocus(focusTodoId);
+      if (focusTodoId) requestScrollTarget("todo", focusTodoId);
     }
     const failure = await withLoadedClient<EventSaveFailure | undefined>({
       request: (supabase) =>

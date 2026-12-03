@@ -60,9 +60,9 @@ export const TodoList = ({ todos, today, view }: TodoListProps): ReactElement =>
   const pendingTodos = useSyncExternalStore(pendingTodoStore.subscribe, pendingTodoStore.getPending, () => NO_PENDING_TODOS);
   const [saveBatch] = useState(() => createTodoSaveBatch({ shouldStopWaiting: isWritingNow }));
   const { strikePhases, arrivingIds, startStrike, cancelStrike, resetStrikes } = useStrikingTodos();
-  const { justAddedId, clearJustAdded } = useJustAddedTodo(pendingTodos);
   // 지우기를 확인하고 돌아온 항목은 응답을 기다리지 않고 숨긴다(#346)
   const shownTodos = omitDeleting(mergePendingTodos(optimisticTodos, pendingTodos), useDeletingKeys(), DELETING_KEYS.todo);
+  const { justAddedId, clearJustAdded } = useJustAddedTodo({ pendingTodos, shownIds: new Set(shownTodos.map(({ id }) => id)) });
   // 서버 목록이 따라잡은 항목은 보관함에서 뺀다. 이미 서버 값으로 그리고 있어 화면은 바뀌지 않는다
   useLayoutEffect(() => {
     pendingTodoStore.remove(findSettledPendingIds(todos, pendingTodos));

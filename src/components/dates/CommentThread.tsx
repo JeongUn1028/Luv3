@@ -3,6 +3,7 @@
 import { startTransition, useOptimistic, useRef, useState, type ReactElement } from "react";
 import { AuthorTag } from "@/components/AuthorTag";
 import { CommentForm } from "@/components/dates/CommentForm";
+import { useRevealCommentsOnOpen } from "@/components/dates/use-reveal-comments-on-open";
 import { ModalActions } from "@/components/ModalActions";
 import { ModalDialog, type ModalDialogHandle } from "@/components/ModalDialog";
 import { COMMENTS_HEADING_ID, toRecordComment, type CommentRow } from "@/lib/comments/comment";
@@ -51,6 +52,7 @@ interface CommentThreadProps {
  * @example <CommentThread recordId={record.id} comments={shownComments} memberNickname={member.nickname} memberId={member.id} />
  */
 export const CommentThread = ({ recordId, comments, memberNickname, memberId }: CommentThreadProps): ReactElement => {
+  useRevealCommentsOnOpen();
   // 저장 뒤 다시 읽은 목록. 화면 전체를 새로 받아(다른 화면에서 저장, 알림 열기 등) 서버 목록이 바뀌면 그것으로 다시 시작한다
   const [loaded, setLoaded] = useState({ from: comments, list: comments });
   if (loaded.from !== comments) setLoaded({ from: comments, list: comments });
