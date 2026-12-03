@@ -95,6 +95,8 @@ export interface KakaoMaps {
   MarkerClusterer: new (options: {
     map: KakaoMap;
     gridSize: number;
+    /** 이 레벨 미만(더 가까이 당긴 지도)에서는 묶지 않는다 */
+    minLevel: number;
     minClusterSize: number;
     averageCenter: boolean;
     styles: KakaoClusterStyle[];

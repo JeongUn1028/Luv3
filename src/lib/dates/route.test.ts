@@ -91,6 +91,34 @@ describe("buildGroupRoute", () => {
     expect(route?.points[0]).toMatchObject(SEONGSU);
   });
 
+  // 지도에서는 따로 보이는 옆 가게가 동선에서는 앞 가게 이름의 점 하나로 나왔다(#544)
+  it("50m 안이어도 점에 처음 들어온 장소 이름과 다른 이름의 모음은 새 점으로 두고, 이름 없는 모음은 합친다", () => {
+    // Arrange: 카페 → 이름 없는 모음 → 약 33m 떨어진 빵집 → 띄어쓰기만 다른 빵집
+    const rows = [
+      ...createGroupRows({ groupId: "g1", photoIds: ["a1"], firstSortOrder: 0, placeName: "골목 끝 카페" }),
+      ...createGroupRows({ groupId: "g2", photoIds: ["b1"], firstSortOrder: 1 }),
+      ...createGroupRows({ groupId: "g3", photoIds: ["c1"], firstSortOrder: 2, location: NEARBY, placeName: "옆집 베이커리" }),
+      ...createGroupRows({ groupId: "g4", photoIds: ["d1"], firstSortOrder: 3, location: NEARBY, placeName: "옆집베이커리" }),
+    ];
+
+    // Act
+    const route = buildGroupRoute(rows);
+
+    // Assert
+    expect(getPointIds(route)).toEqual([["a1", "b1"], ["c1", "d1"]]);
+    expect(route?.points.map(({ place }) => place)).toEqual(["골목 끝 카페", "옆집 베이커리"]);
+  });
+
+  // 같은 건물의 두 가게는 점이 겹쳐 따로 둬도 구분되지 않는다
+  it("5m 안의 모음은 장소 이름이 달라도 점 하나로 합친다", () => {
+    const rows = [
+      ...createGroupRows({ groupId: "g1", photoIds: ["a1"], firstSortOrder: 0, placeName: "골목 끝 카페" }),
+      ...createGroupRows({ groupId: "g2", photoIds: ["b1"], firstSortOrder: 1, placeName: "옆집 베이커리" }),
+      ...createGroupRows({ groupId: "g3", photoIds: ["c1"], firstSortOrder: 2, location: TTUKSEOM }),
+    ];
+    expect(getPointIds(buildGroupRoute(rows))).toEqual([["a1", "b1"], ["c1"]]);
+  });
+
   it("모든 모음의 첫 사진에 찍은 시각이 있으면 그 한국 날짜로 줄을 나누고, 다음 날 줄은 전날 마지막 점에서 시작하며 번호는 이어 센다", () => {
     // Arrange: 11-08 23:30과 11-09 00:10(한국 시각)은 UTC로는 같은 날이다. 첫 사진이 아닌 사진의 시각은 보지 않는다
     const rows = [

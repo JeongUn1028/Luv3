@@ -39,9 +39,9 @@ describe("toPhotoSpots", () => {
     expect(unnamed.map(({ place }) => place)).toEqual(["성수동"]);
   });
 
-  it("50m 안에서 찍은 사진은 한 자리로 묶고, 대표 사진 좌표에 핀을 꽂는다", () => {
+  it("20m 안에서 찍은 사진은 한 자리로 묶고, 대표 사진 좌표에 핀을 꽂는다", () => {
     // Arrange
-    const rows = [createPhotoRow({ id: "p1" }), createPhotoRow({ id: "p2", sort_order: 1, place_lat: northOf(40) })];
+    const rows = [createPhotoRow({ id: "p1" }), createPhotoRow({ id: "p2", sort_order: 1, place_lat: northOf(15) })];
 
     // Act
     const spots = toPhotoSpots(rows);
@@ -50,14 +50,65 @@ describe("toPhotoSpots", () => {
     expect(spots).toEqual([{ key: "p1", lat: SEONGSU.lat, lng: SEONGSU.lng, place: "성수동", photoIds: ["p1", "p2"] }]);
   });
 
-  it("50m보다 멀면 자리를 나눈다", () => {
-    const rows = [createPhotoRow({ id: "p1" }), createPhotoRow({ id: "p2", sort_order: 1, place_lat: northOf(60) })];
+  // 30m 떨어진 가게 두 곳이 끝까지 확대해도 한 핀이었다(#544)
+  it("20m보다 멀면 자리를 나눈다", () => {
+    const rows = [createPhotoRow({ id: "p1" }), createPhotoRow({ id: "p2", sort_order: 1, place_lat: northOf(30) })];
     expect(toPhotoSpots(rows).map(({ photoIds }) => photoIds)).toEqual([["p1"], ["p2"]]);
   });
 
+  it("두 모음에 붙인 장소 이름이 다르면 20m 안이어도 자리를 나눈다", () => {
+    // Arrange: 바로 옆 가게
+    const rows = [
+      createPhotoRow({ id: "p1", place_name: "골목 끝 카페" }),
+      createPhotoRow({ id: "p2", sort_order: 1, place_name: "옆집 베이커리", place_lat: northOf(10) }),
+    ];
+
+    // Act
+    const spots = toPhotoSpots(rows);
+
+    // Assert
+    expect(spots.map(({ place, photoIds }) => ({ place, photoIds }))).toEqual([
+      { place: "골목 끝 카페", photoIds: ["p1"] },
+      { place: "옆집 베이커리", photoIds: ["p2"] },
+    ]);
+  });
+
+  it("장소 이름이 띄어쓰기·대소문자만 다르거나 한쪽에만 있으면 20m 안끼리 한 자리로 묶는다", () => {
+    // Arrange: 같은 이름(띄어쓰기 차이), 이름 없는 모음
+    const rows = [
+      createPhotoRow({ id: "p1", place_name: "골목 끝 카페" }),
+      createPhotoRow({ id: "p2", sort_order: 1, place_name: " 골목끝 카페 ", place_lat: northOf(10) }),
+      createPhotoRow({ id: "p3", sort_order: 2, place_lat: northOf(15) }),
+    ];
+
+    // Act & Assert
+    expect(toPhotoSpots(rows).map(({ photoIds }) => photoIds)).toEqual([["p1", "p2", "p3"]]);
+  });
+
+  // 같은 건물의 두 가게는 핀이 겹쳐, 따로 두면 아래 핀을 눌러 열 수 없다
+  it("5m 안이면 장소 이름이 달라도 한 자리로 묶는다", () => {
+    const rows = [
+      createPhotoRow({ id: "p1", place_name: "골목 끝 카페" }),
+      createPhotoRow({ id: "p2", sort_order: 1, place_name: "옆집 베이커리", place_lat: northOf(4) }),
+    ];
+    expect(toPhotoSpots(rows).map(({ photoIds }) => photoIds)).toEqual([["p1", "p2"]]);
+  });
+
+  it("이름 없는 자리에 이름 붙은 모음이 들어오면 그 이름과 다른 모음은 따로 둔다", () => {
+    // Arrange: 이름 없는 대표 사진 → 가까운 카페 모음 → 같은 자리 근처의 다른 가게 모음
+    const rows = [
+      createPhotoRow({ id: "p1" }),
+      createPhotoRow({ id: "p2", sort_order: 1, place_name: "골목 끝 카페", place_lat: northOf(5) }),
+      createPhotoRow({ id: "p3", sort_order: 2, place_name: "옆집 베이커리", place_lat: northOf(10) }),
+    ];
+
+    // Act & Assert
+    expect(toPhotoSpots(rows).map(({ photoIds }) => photoIds)).toEqual([["p1", "p2"], ["p3"]]);
+  });
+
   it("칸 경계를 사이에 둔 가까운 사진도 한 자리로 묶는다", () => {
-    // Arrange: 0.0009도 칸의 경계 바로 양쪽
-    const boundary = Math.ceil(SEONGSU.lat / 0.0009) * 0.0009;
+    // Arrange: 0.0004도 칸의 경계 바로 양쪽
+    const boundary = Math.ceil(SEONGSU.lat / 0.0004) * 0.0004;
     const rows = [createPhotoRow({ id: "p1", place_lat: boundary - 0.00001 }), createPhotoRow({ id: "p2", sort_order: 1, place_lat: boundary + 0.00001 })];
 
     // Act & Assert
@@ -91,14 +142,14 @@ describe("toPhotoSpots", () => {
     expect(toPhotoSpots(rows)[0]?.photoIds).toEqual(["나중", "먼저"]);
   });
 
-  it("모음 하나는 핀 하나로 모여 대표 사진이 모음 첫 사진이고, 다른 기록의 모음도 50m 안이면 한 핀으로 합친다(#299)", () => {
-    // Arrange: 최근 기록의 모음(사진 2장, 같은 위치)과 40m 떨어진 예전 기록의 모음(사진 1장), 멀리 떨어진 모음
+  it("모음 하나는 핀 하나로 모여 대표 사진이 모음 첫 사진이고, 다른 기록의 모음도 20m 안이면 한 핀으로 합친다(#299)", () => {
+    // Arrange: 최근 기록의 모음(사진 2장, 같은 위치)과 15m 떨어진 예전 기록의 모음(사진 1장), 멀리 떨어진 모음
     const older = { date: "2026-03-14", created_at: "2026-03-14T10:00:00+00:00" };
     const newer = { date: "2026-11-10", created_at: "2026-11-10T10:00:00+00:00" };
     const rows = [
       createPhotoRow({ id: "최근 모음 둘째", date_id: "r-new", sort_order: 1, record: newer }),
       createPhotoRow({ id: "최근 모음 첫째", date_id: "r-new", sort_order: 0, record: newer }),
-      createPhotoRow({ id: "예전 모음", date_id: "r-old", record: older, place_lat: northOf(40) }),
+      createPhotoRow({ id: "예전 모음", date_id: "r-old", record: older, place_lat: northOf(15) }),
       createPhotoRow({ id: "먼 모음", date_id: "r-new", sort_order: 2, record: newer, place: "먼 곳", place_lat: northOf(500) }),
     ];
 
