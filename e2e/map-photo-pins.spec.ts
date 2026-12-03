@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { RECORDS_MAP_PATH } from "@/lib/dates/map";
 import { MAP_PHOTOS_PATH } from "@/lib/dates/map-photos";
 import { createUniqueLocation, fakeMapSdk, moveFakeMap, toViewBoxAround, type FakeWindow } from "./support/fake-kakao-map";
-import { addLocatedPhotoRows, addRecordPhoto, createDisposableRecord, getRecordPhotoIds, setRecordGroupsLocation } from "./support/seed";
+import { addLocatedPhotoRows, addRecordPhoto, createDisposableRecord, deleteFirstPhotoGroup, getRecordPhotoIds, setRecordGroupsLocation } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
 
 /** 위도 0.0001도는 약 11m */
@@ -70,12 +70,12 @@ const recordMapPhotoRequests = (page: Page): string[][] => {
 };
 
 test.describe("지도 사진 핀", () => {
-  test("50m 안 사진을 한 사진 핀으로 묶어 장수를 붙인다", async ({ page }) => {
+  test("20m 안 사진을 한 사진 핀으로 묶어 장수를 붙인다", async ({ page }) => {
     // Arrange
     const place = `E2E 사진 핀 ${randomUUID()}`;
     const location = createUniqueLocation();
     const record = await createPhotoLocatedRecord({ title: "E2E 사진 핀 기록", place, location });
-    await addRecordPhoto(record.id, { sortOrder: 1, location: { place: "옆자리", ...northOf(location, 30) } });
+    await addRecordPhoto(record.id, { sortOrder: 1, location: { place: "옆자리", ...northOf(location, 15) } });
     await fakeMapSdk(page, { viewBox: toViewBoxAround(location) });
 
     try {
@@ -93,8 +93,35 @@ test.describe("지도 사진 핀", () => {
     }
   });
 
+  // 붙어 있는 가게 두 곳이 끝까지 확대해도 한 핀이었다(#544)
+  test("모음에 붙인 장소 이름이 다르면 20m 안이어도 사진 핀을 따로 둔다", async ({ page }) => {
+    // Arrange: 기록을 만들 때 붙은 시드 모음을 지우고, 8m 떨어진 이름 다른 두 모음을 둔다(5m 안은 이름과 상관없이 합치고, 화면 안 범위는 약 11m다)
+    // 장소 이름은 30자까지라 uuid 앞부분만 붙인다
+    const suffix = randomUUID().slice(0, 8);
+    const cafe = `E2E 카페 ${suffix}`;
+    const bakery = `E2E 베이커리 ${suffix}`;
+    const location = createUniqueLocation();
+    const id = randomUUID();
+    const remove = await createDisposableRecord({ id, title: "E2E 이웃 가게 기록" });
+    try {
+      await addRecordPhoto(id, { sortOrder: 1, groupPlaceName: cafe, location: { place: "성동구 성수1가1동", ...location } });
+      await addRecordPhoto(id, { sortOrder: 2, groupPlaceName: bakery, location: { place: "성동구 성수1가1동", ...northOf(location, 8) } });
+      await deleteFirstPhotoGroup(id);
+      await fakeMapSdk(page, { viewBox: toViewBoxAround(location) });
+
+      // Act
+      await openMap(page);
+
+      // Assert
+      await expect(getPhotoPin(page, cafe, 1)).toBeAttached();
+      await expect(getPhotoPin(page, bakery, 1)).toBeAttached();
+    } finally {
+      await remove();
+    }
+  });
+
   test("2장 자리와 1장 자리가 한 묶음이 되면 묶음 숫자는 사진 수 합 3이고, 확대해 묶음이 풀리면 2장 핀이 보인다", async ({ page }) => {
-    // Arrange: 50m보다 멀어 핀은 둘이지만 화면 안에서는 한 묶음이 되는 두 자리
+    // Arrange: 20m보다 멀어 핀은 둘이지만 화면 안에서는 한 묶음이 되는 두 자리
     const twoPhotoPlace = `E2E 묶음 2장 ${randomUUID()}`;
     const onePhotoPlace = `E2E 묶음 1장 ${randomUUID()}`;
     const location = createUniqueLocation();

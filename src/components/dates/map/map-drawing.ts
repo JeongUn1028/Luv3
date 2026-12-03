@@ -9,6 +9,13 @@ export const SINGLE_PIN_LEVEL = 3;
 /** 이 화면 픽셀 칸 안에 들어온 핀끼리 숫자 동그라미로 묶는다. 사진 핀(52px)이 겹치지 않을 만큼 */
 const CLUSTER_GRID_SIZE = 60;
 
+/**
+ * 이 확대 레벨보다 더 가까이 당기면 숫자 동그라미로 묶지 않고 핀을 낱개로 보인다(#544).
+ * 장소 이름이 달라 따로 둔 10m 거리 핀도 화면 칸(60px)으로는 끝까지 한 동그라미에 묶여, 동그라미를 눌러 당겨도 나뉘지 않았다.
+ * 레벨 1·2(축척 20·30m)에서는 낱개로 보여 핀이 조금 겹쳐도 둘 다 누를 수 있다
+ */
+const CLUSTER_MIN_LEVEL = 3;
+
 /** 숫자 동그라미(#249 시안: 분홍 바탕에 진한 숫자). 카카오가 요소에 그대로 붙이는 CSS라 색은 토큰 변수로 준다 */
 const CLUSTER_STYLE: KakaoClusterStyle = {
   width: "40px",
@@ -63,7 +70,14 @@ interface DrawPinsParams {
  * @example const clusterer = createClusterer(maps, map)
  */
 export const createClusterer = (maps: KakaoMaps, map: KakaoMap): KakaoMarkerClusterer => {
-  const clusterer = new maps.MarkerClusterer({ map, gridSize: CLUSTER_GRID_SIZE, minClusterSize: 2, averageCenter: true, styles: [CLUSTER_STYLE] });
+  const clusterer = new maps.MarkerClusterer({
+    map,
+    gridSize: CLUSTER_GRID_SIZE,
+    minLevel: CLUSTER_MIN_LEVEL,
+    minClusterSize: 2,
+    averageCenter: true,
+    styles: [CLUSTER_STYLE],
+  });
   maps.event.addListener(clusterer, "clustered", showClusterPhotoCounts);
   return clusterer;
 };
