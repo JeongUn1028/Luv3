@@ -5,12 +5,14 @@ import { DdayHeader } from "@/components/home/DdayHeader";
 import { CouplePhotoSkeleton, DdaySkeleton, LatestRecordSkeleton, TodoPreviewSkeleton, UpcomingEventSkeleton } from "@/components/home/HomeSkeletons";
 import { HomeTile, HomeTileMessage } from "@/components/home/HomeTile";
 import { LatestRecordCard } from "@/components/home/LatestRecordCard";
+import { NotificationBell } from "@/components/home/NotificationBell";
 import { TodoPreview } from "@/components/home/TodoPreview";
 import { UpcomingEventList } from "@/components/home/UpcomingEventList";
 import { SettingsIcon } from "@/components/icons";
 import { LoadingSuspense } from "@/components/LoadingSuspense";
 import { ScreenHeaderLink } from "@/components/ScreenHeader";
 import { TabScreen } from "@/components/tabs/TabScreen";
+import { ActivityLoadError, hasUnseenPartnerActivity } from "@/lib/activity/activity-queries";
 import { ANNIVERSARY_DATE, countDaysTogether, toKstDate, toKstNow } from "@/lib/anniversary";
 import { SETTINGS_PATH } from "@/lib/auth/paths";
 import { getCurrentMember } from "@/lib/auth/member";
@@ -40,6 +42,13 @@ const pickServerPhotoSrc = async (photo: RememberablePhoto | undefined, slot: Ho
   if (!photo) return undefined;
   const remembered = parseHomePhotoCookie((await cookies()).get(HOME_PHOTO_COOKIE)?.value)[slot];
   return pickHomePhotoSrc(photo, remembered, Date.now());
+};
+
+// 새 소식을 확인하지 못하면(catchLoadError가 원인을 남긴다) 회색 종으로 둔다. 종은 눌러서 알림 기록을 여는 것이 본래 일이라 문구로 막지 않는다
+const HomeNotificationBell = async () => {
+  const [, hasUnseen] = await withCurrentMember(() => catchLoadError(hasUnseenPartnerActivity, ActivityLoadError));
+
+  return <NotificationBell hasNew={hasUnseen === true} />;
 };
 
 const HomeDday = async () => {
@@ -125,9 +134,15 @@ const HomePage = () => (
     title="홈"
     isTitleHidden
     actions={
-      <ScreenHeaderLink href={SETTINGS_PATH} label="설정">
-        <SettingsIcon className="size-[22px]" />
-      </ScreenHeaderLink>
+      <>
+        {/* 새 소식 여부만 요청 때 확인한다. 기다리는 동안은 회색 종(#522) */}
+        <LoadingSuspense fallback={<NotificationBell hasNew={false} />}>
+          <HomeNotificationBell />
+        </LoadingSuspense>
+        <ScreenHeaderLink href={SETTINGS_PATH} label="설정">
+          <SettingsIcon className="size-[22px]" />
+        </ScreenHeaderLink>
+      </>
     }
     // 로고가 설정 버튼 아래 줄에 있으면 왼쪽과 가운데가 빈 줄만큼 떠 보여 같은 줄에 놓는다(#98)
     headerCenter={

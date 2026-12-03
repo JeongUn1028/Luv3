@@ -99,14 +99,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "author_id": string,"created_at": string,"date": string,"end_date": string | null,"id": string,"is_together": boolean,"memo": string | null,"place": string | null,"repeat_parent_id": string | null,"repeat_rule": string | null,"repeat_until": string | null,"revision": string,"start_time": string | null,"title": string
+                    "author_id": string,"created_at": string,"date": string,"end_date": string | null,"id": string,"is_split_from_repeat": boolean,"is_together": boolean,"memo": string | null,"place": string | null,"repeat_parent_id": string | null,"repeat_rule": string | null,"repeat_until": string | null,"revision": string,"start_time": string | null,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id"?: string,"created_at"?: string,"date": string,"end_date"?: string | null,"id"?: string,"is_together"?: boolean,"memo"?: string | null,"place"?: string | null,"repeat_parent_id"?: string | null,"repeat_rule"?: string | null,"repeat_until"?: string | null,"revision"?: string,"start_time"?: string | null,"title": string
+                    "author_id"?: string,"created_at"?: string,"date": string,"end_date"?: string | null,"id"?: string,"is_split_from_repeat"?: boolean,"is_together"?: boolean,"memo"?: string | null,"place"?: string | null,"repeat_parent_id"?: string | null,"repeat_rule"?: string | null,"repeat_until"?: string | null,"revision"?: string,"start_time"?: string | null,"title": string
                   }
                   Update: {
-                    "author_id"?: string,"created_at"?: string,"date"?: string,"end_date"?: string | null,"id"?: string,"is_together"?: boolean,"memo"?: string | null,"place"?: string | null,"repeat_parent_id"?: string | null,"repeat_rule"?: string | null,"repeat_until"?: string | null,"revision"?: string,"start_time"?: string | null,"title"?: string
+                    "author_id"?: string,"created_at"?: string,"date"?: string,"end_date"?: string | null,"id"?: string,"is_split_from_repeat"?: boolean,"is_together"?: boolean,"memo"?: string | null,"place"?: string | null,"repeat_parent_id"?: string | null,"repeat_rule"?: string | null,"repeat_until"?: string | null,"revision"?: string,"start_time"?: string | null,"title"?: string
                   }
                   Relationships: [
                     {
@@ -125,14 +125,14 @@ isOneToOne: false
                   ]
                 },"members": {
                   Row: {
-                    "created_at": string,"email": string,"id": string,"nickname": string,"seen_release_version": string | null,"todo_list_view": string
+                    "activity_seen_at": string,"created_at": string,"email": string,"id": string,"nickname": string,"seen_release_version": string | null,"todo_list_view": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"id": string,"nickname": string,"seen_release_version"?: string | null,"todo_list_view"?: string
+                    "activity_seen_at"?: string,"created_at"?: string,"email": string,"id": string,"nickname": string,"seen_release_version"?: string | null,"todo_list_view"?: string
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"id"?: string,"nickname"?: string,"seen_release_version"?: string | null,"todo_list_view"?: string
+                    "activity_seen_at"?: string,"created_at"?: string,"email"?: string,"id"?: string,"nickname"?: string,"seen_release_version"?: string | null,"todo_list_view"?: string
                   }
                   Relationships: [
                     
@@ -328,6 +328,9 @@ isOneToOne: false
               "group_id": string,"photo": Json,"sort_order": number
             }[]
                            },
+"has_unseen_partner_activity":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "is_kept_album_file":
 { Args: { "p_name": string }; Returns: boolean
                            },
@@ -339,6 +342,14 @@ isOneToOne: false
                            },
 "link_date_record":
 { Args: { "p_date_id": string,"p_event_date": string,"p_event_id": string }; Returns: undefined
+                           },
+"list_partner_activity":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "author_nickname": string,"content": string,"created_at": string,"is_new": boolean,"kind": string,"on_date": string,"record_id": string,"record_title": string,"target_id": string
+            }[]
+                           },
+"mark_partner_activity_seen":
+{ Args: { "p_seen_at": string }; Returns: undefined
                            },
 "move_todo":
 { Args: { "p_id": string,"p_offset": number }; Returns: undefined
