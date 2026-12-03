@@ -31,3 +31,14 @@ export const PUSH_NOTIFY_PATH = "/api/push/notify";
  * `public/sw.js`는 번들을 거치지 않아 같은 글자를 따로 적는다(service-worker.test.ts가 같은지 확인한다)
  */
 export const PUSH_OPEN_MESSAGE = "luv3:open-url";
+
+/**
+ * 알림을 누를 때 서비스 워커가 열 주소를 맡겨 두는 브라우저 저장소(CacheStorage) 이름과 자리(#519).
+ * 아이폰에서 멈춰 있던 앱은 주소 메시지(`PUSH_OPEN_MESSAGE`)를 놓칠 수 있어, 앱이 앞으로 나올 때 여기서 꺼내 옮긴다.
+ * 내용은 `{ type: PUSH_OPEN_MESSAGE, url, id, savedAt }`(JSON)이다. `public/sw.js`는 같은 글자를 따로 적는다(service-worker.test.ts가 같은지 확인한다)
+ */
+export const PUSH_OPEN_PENDING_CACHE = "luv3-push-open";
+export const PUSH_OPEN_PENDING_KEY = "/__luv3/push-open";
+
+/** 맡긴 주소를 쓰는 시간(#519). 이보다 오래되면 알림을 누른 뒤 앱을 따로 연 것으로 보고 쓰지 않는다 */
+export const PUSH_OPEN_PENDING_MAX_AGE_MS = 60_000;
