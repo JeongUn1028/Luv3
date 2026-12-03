@@ -10,7 +10,7 @@ export interface SecurityHeader {
 export interface BuildSecurityHeadersParams {
   /** 브라우저가 부르는 Supabase 주소(`NEXT_PUBLIC_SUPABASE_URL`). Vercel 미리 보기에는 없다(resolveHeaderSupabaseUrl) */
   supabaseUrl: string | undefined;
-  /** `next dev`인지. 개발 서버에는 HSTS를 보내지 않고, 카카오 지도의 http 주소를 허용한다(#293) */
+  /** `next dev`인지. 개발 서버에는 HSTS를 보내지 않고, 카카오 지도의 http 주소를 허용한다(#535) */
   isDev: boolean;
 }
 
@@ -21,7 +21,7 @@ const KAKAO_MAP_IMAGE_ORIGIN = "https://*.kakaocdn.net";
 
 /**
  * 카카오 SDK는 지도 본체와 그림을 페이지와 같은 방식(http/https)으로 부른다. http인 개발 서버(`next dev`)에서는
- * http 주소로 불러 막히므로 개발 서버에만 http 주소를 더한다(#293). 운영(https)에는 넣지 않는다.
+ * http 주소로 불러 막히므로 개발 서버에만 http 주소를 더한다(#535). 운영(https)에는 넣지 않는다.
  */
 const withDevHttp = (origins: string[], isDev: boolean): string[] =>
   isDev ? [...origins, ...origins.filter((origin) => origin.endsWith("kakaocdn.net")).map((origin) => origin.replace(/^https:/, "http:"))] : origins;

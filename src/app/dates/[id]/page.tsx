@@ -129,7 +129,7 @@ const RecordDetail = async ({ params, searchParams }: Pick<PageProps<"/dates/[id
             {/* 사진 위치를 찍은 순서대로 이은 동선(#251). 이을 곳이 둘 미만이면 그리지 않는다 */}
             {record.route && mapKey && <RecordRoute route={record.route} appKey={mapKey} />}
             {/* 이미 쓴 기록도 일정과 잇고, 잘못 이었으면 연결만 끊는다(#237). 이을 일정은 기록을 그린 뒤에 읽어 화면을 늦추지 않고, 늦게 나타나도 글을 밀지 않게 본문 끝에 둔다 */}
-            {/* 이어져 있든 아니든 같은 자리에 같은 RecordEventLink를 그려야, 잇거나 끊은 뒤 새 화면이 와도 그 칸이 새로 만들어지지 않는다(#391).
+            {/* 이어져 있든 아니든 같은 자리에 같은 RecordEventLink를 그려야, 잇거나 끊은 뒤 새 화면이 와도 그 칸이 새로 만들어지지 않는다(#537).
                 이어진 일정이 있으면 이을 일정을 읽지 않고 바로 그린다 */}
             <LoadingSuspense fallback={null}>
               {record.linkedEvent ? (

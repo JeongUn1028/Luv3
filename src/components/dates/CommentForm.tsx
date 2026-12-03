@@ -38,7 +38,7 @@ export const CommentForm = ({ recordId, memberNickname, isSending, onOptimisticA
   // 실패한 댓글의 id와 내용. 저장은 됐는데 응답만 끊겼을 수 있어, 같은 내용을 다시 남기면 같은 id로 보내 두 번 생기지 않게 한다
   const failedRef = useRef<{ id: string; content: string }>(undefined);
   const { isBlocked: isOfflineBlocked, hintId: offlineHintId } = useOfflineBlock(isSending);
-  // 쓴 글은 남기고, 다른 화면에 다녀온 뒤에도 방금 실패한 것처럼 보이는 지난 안내만 지운다(#261)
+  // 쓴 글은 남기고, 다른 화면에 다녀온 뒤에도 방금 실패한 것처럼 보이는 지난 안내만 지운다(#533)
   useResetOnHide(() => {
     setNotice(undefined);
     setAnnouncement("");

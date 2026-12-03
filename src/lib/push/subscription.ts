@@ -43,7 +43,7 @@ export interface ToPushStatusParams {
   support: PushSupport;
   permission: NotificationPermission;
   hasSubscription: boolean;
-  /** 이 브라우저의 구독 주소가 알림 서비스 목록 밖이라고 확인했는지(#432) */
+  /** 이 브라우저의 구독 주소가 알림 서비스 목록 밖이라고 확인했는지(#538) */
   isServiceUnsupported: boolean;
 }
 
@@ -63,7 +63,7 @@ export const toPushStatus = ({ support, permission, hasSubscription, isServiceUn
 
 /**
  * 구독 주소로 받는 알림 서비스(애플·구글·모질라). DB의 `push_subscriptions_endpoint_service` 제약과 같은 목록이다.
- * 그 밖의 브라우저(예: Windows Edge의 `*.notify.windows.com`)는 구독은 만들어지지만 저장할 수 없다(#412, #432).
+ * 그 밖의 브라우저(예: Windows Edge의 `*.notify.windows.com`)는 구독은 만들어지지만 저장할 수 없다(#412, #538).
  */
 export const PUSH_SERVICE_HOSTS = ["web.push.apple.com", "fcm.googleapis.com", "updates.push.services.mozilla.com"] as const;
 
@@ -77,7 +77,7 @@ const PUSH_SERVICE_ENDPOINT_PATTERN = new RegExp(`^https://(${PUSH_SERVICE_HOSTS
  */
 export const isPushServiceEndpoint = (endpoint: string): boolean => PUSH_SERVICE_ENDPOINT_PATTERN.test(endpoint);
 
-/** 이 브라우저가 알림 서비스 목록 밖이라고 기억해 두는 `localStorage` 키. 구독을 끊은 뒤 다시 열어도 같은 안내를 보인다(#432) */
+/** 이 브라우저가 알림 서비스 목록 밖이라고 기억해 두는 `localStorage` 키. 구독을 끊은 뒤 다시 열어도 같은 안내를 보인다(#538) */
 export const PUSH_SERVICE_UNSUPPORTED_KEY = "luv3-push-service-unsupported";
 
 /**

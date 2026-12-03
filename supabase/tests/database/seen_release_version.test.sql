@@ -1,4 +1,4 @@
--- 업데이트 소식 창(#517): 마지막으로 본 버전은 사람마다 하나, 처음엔 비어 있고, 본인 것만 set_seen_release_version으로 적는다.
+-- 업데이트 소식 창(#539): 마지막으로 본 버전은 사람마다 하나, 처음엔 비어 있고, 본인 것만 set_seen_release_version으로 적는다.
 -- 낮은 버전으로는 되돌리지 않는다(예전 앱이 남은 기기가 늦게 적어도 새 버전 소식이 다시 뜨지 않게).
 begin;
 create extension if not exists pgtap with schema extensions;

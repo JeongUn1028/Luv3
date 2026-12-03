@@ -18,7 +18,7 @@ const IPHONE_SAFARI_USER_AGENT =
  */
 interface FakePushManagerOptions {
   keepsSubscription?: boolean;
-  /** 새 구독 주소의 앞부분. 알림 서비스 목록 밖 브라우저(#432)를 흉내 낼 때 바꾼다 */
+  /** 새 구독 주소의 앞부분. 알림 서비스 목록 밖 브라우저(#538)를 흉내 낼 때 바꾼다 */
   endpointBase?: string;
 }
 
@@ -77,7 +77,7 @@ const useFakePushManager = async (
 
 const getSection = (page: Page) => page.getByRole("region", { name: "알림" });
 
-/** Windows Edge가 돌려주는 알림 서비스 주소. DB가 받는 알림 서비스 목록 밖이다(#432) */
+/** Windows Edge가 돌려주는 알림 서비스 주소. DB가 받는 알림 서비스 목록 밖이다(#538) */
 const UNSUPPORTED_ENDPOINT_BASE = "https://wns2-par02p.notify.windows.com/w/?token=";
 
 const hasBrowserSubscription = (page: Page): Promise<boolean> =>
@@ -238,7 +238,7 @@ test.describe("설정 알림 칸", () => {
       await expect(getSection(page).getByRole("button")).toHaveCount(0);
     });
 
-    // 이 수정 전에 켜기를 눌러 브라우저 구독만 남은 기기(#432)
+    // 이 수정 전에 켜기를 눌러 브라우저 구독만 남은 기기(#538)
     test("이미 목록 밖 구독이 남아 있으면 열 때 끊고 받을 수 없다고 안내한다", async ({ page }) => {
       // Arrange
       await page.addInitScript((base: string) => {

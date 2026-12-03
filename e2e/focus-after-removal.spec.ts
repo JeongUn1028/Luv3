@@ -6,7 +6,7 @@ import { expect, openScreen, test } from "./support/test";
 import { getGroupPhoto, pickPhoto, pretendOffline } from "./support/actions";
 import { createTestName } from "./support/names";
 
-// 누른 버튼이 사라지거나 비활성이 되어도 키보드·화면 읽기 프로그램 사용자가 자리를 잃지 않게 한다(#260)
+// 누른 버튼이 사라지거나 비활성이 되어도 키보드·화면 읽기 프로그램 사용자가 자리를 잃지 않게 한다(#532)
 
 const getVisibleButton = (page: Page, name: string): Locator => page.getByRole("button", { name, exact: true }).locator("visible=true");
 

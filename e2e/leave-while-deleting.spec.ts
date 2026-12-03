@@ -8,7 +8,7 @@ import { expect, openScreen, test } from "./support/test";
 import { getCalendarEventRow, getCouplePhoto, getTab, openEventEditFromCalendar } from "./support/actions";
 import { createTestName } from "./support/names";
 
-// 지우는 사이 화면을 벗어났을 때(#261). 기록·하고 싶은 것·일정은 확인하면 바로 목록으로 돌아가고(#346), 그 뒤 다른 화면으로 옮긴다.
+// 지우는 사이 화면을 벗어났을 때(#533). 기록·하고 싶은 것·일정은 확인하면 바로 목록으로 돌아가고(#346), 그 뒤 다른 화면으로 옮긴다.
 // 커플 사진은 아이폰 가장자리 밀기(뒤로 가기)로 벗어난다.
 // 성공·실패 모두 알리고, 지금 보는 화면을 목록으로 바꾸지 않는다
 

@@ -53,7 +53,7 @@ export const GroupPhotos = ({ groupName, photos, coverPhotoId, selectedPhotoId, 
         {photos.map((photo, photoIndex) => {
           const isSelected = photo.id === selectedPhotoId;
           return (
-            // key는 사진 id로 둔다. 다른 화면에 다녀오면 미리보기 주소가 해제돼 있어, 미리보기를 다시 만들면 깨진다(#280, usePreviewUrls)
+            // key는 사진 id로 둔다. 다른 화면에 다녀오면 미리보기 주소가 해제돼 있어, 미리보기를 다시 만들면 깨진다(#534, usePreviewUrls)
             <li key={photo.id} className="shrink-0">
               <button
                 type="button"

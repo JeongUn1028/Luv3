@@ -10,7 +10,7 @@ export const SKIP_STARTUP_SPLASH_SCRIPT = `try{const entry=performance.getEntrie
 
 /**
  * 앱을 켤 때의 시작 화면(StartupSplash)이 끝나기를 기다린다. 시작 화면이 없거나 숨겨졌으면 바로 끝난다.
- * 창(`<dialog>`)은 시작 화면보다 위에 그려지므로, 켜자마자 띄우는 창(업데이트 소식, #517)은 이것을 기다린 뒤 연다.
+ * 창(`<dialog>`)은 시작 화면보다 위에 그려지므로, 켜자마자 띄우는 창(업데이트 소식, #539)은 이것을 기다린 뒤 연다.
  *
  * @example await waitForStartupSplash(); modal.open();
  */

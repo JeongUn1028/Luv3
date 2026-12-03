@@ -48,7 +48,7 @@ export const RecordSearch = ({ grid, refreshKey, tags, tag }: RecordSearchProps)
   const [searchedQuery, setSearchedQuery] = useState("");
   const [shownTag, setShownTag] = useState(tag);
   const [pressedTag, setPressedTag] = useState(tag);
-  // 상세의 태그를 누른 횟수. 같은 태그를 누르면 주소가 그대로라 태그만 보고는 알 수 없다(#261)
+  // 상세의 태그를 누른 횟수. 같은 태그를 누르면 주소가 그대로라 태그만 보고는 알 수 없다(#533)
   const tagLinkCount = useSyncExternalStore(recordTagLinkCount.subscribe, recordTagLinkCount.get, () => 0);
   const [seenTagLinkCount, setSeenTagLinkCount] = useState(tagLinkCount);
 

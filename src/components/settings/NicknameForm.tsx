@@ -39,7 +39,7 @@ export const NicknameForm = ({ memberId, initialNickname }: NicknameFormProps): 
   const [nickname, setNickname] = useState(failedSave?.draft ?? initialNickname);
   const [errors, setErrors] = useState<Partial<Record<"nickname", string>>>({});
   const [notice, setNotice] = useState(failedSave?.message);
-  // 적은 값은 남기고 지난 실패 안내만 지운다. 떠난 뒤에 끝난 저장의 실패는 돌아오면 보여야 하므로 숨겨질 때만 지운다(#261)
+  // 적은 값은 남기고 지난 실패 안내만 지운다. 떠난 뒤에 끝난 저장의 실패는 돌아오면 보여야 하므로 숨겨질 때만 지운다(#533)
   useResetOnHide(() => setNotice(undefined));
   const [isSaving, setIsSaving] = useState(false);
 

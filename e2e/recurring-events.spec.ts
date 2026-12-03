@@ -243,7 +243,7 @@ test.describe("반복 일정 폼", () => {
   });
 
   test("이 날만에서 옮긴 날짜는 전체에 다녀와도 그대로다", async ({ page }, testInfo) => {
-    // Arrange(#261)
+    // Arrange(#533)
     const id = randomUUID();
     const title = createTestName("E2E 범위 왕복", testInfo);
     const deleteEvent = await createDisposableRepeatingEvent({ id, title, date: "2040-04-04", repeatRule: "weekly" });

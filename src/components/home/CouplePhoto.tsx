@@ -167,7 +167,7 @@ export const CouplePhoto = ({ photo, serverSrc }: CouplePhotoProps): ReactElemen
     } catch (error) {
       console.error(error);
       setClearingPath(undefined);
-      // 홈을 보고 있으면 되돌린 사진 아래에 알리고, 떠났으면 도우미가 알림으로 알린다(#261). 화면을 새로 받지 않는다(#102)
+      // 홈을 보고 있으면 되돌린 사진 아래에 알리고, 떠났으면 도우미가 알림으로 알린다(#533). 화면을 새로 받지 않는다(#102)
       const canShowHere = finishDeleteFailed(true);
       shouldMoveFocusRef.current = canShowHere;
       if (canShowHere) setMessage(toMessage(error));

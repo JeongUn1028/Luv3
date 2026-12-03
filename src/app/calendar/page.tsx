@@ -21,7 +21,7 @@ export const unstable_dynamicStaleTime = 30;
 
 const CalendarContent = async ({ searchParams }: Pick<PageProps<"/calendar">, "searchParams">) => {
   const { month: monthParam, date: dateParam } = await searchParams;
-  // 회원 확인을 기다리지 않으므로, 오늘을 읽기 전에 요청 때 그리는 칸임을 알린다(cacheComponents, #385)
+  // 회원 확인을 기다리지 않으므로, 오늘을 읽기 전에 요청 때 그리는 칸임을 알린다(cacheComponents, #536)
   await connection();
   const today = toKstDate(new Date());
   const month = parseMonth(monthParam, today);

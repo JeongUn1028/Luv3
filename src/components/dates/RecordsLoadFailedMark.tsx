@@ -4,7 +4,7 @@ import { useLayoutEffect } from "react";
 import { recordsLoadFailedCount } from "@/lib/dates/search";
 
 /**
- * 기록 탭의 조회 실패 문구 옆에 둔다. 보이는 동안 머리글의 돋보기가 찾기를 열지 않게 알린다(#261).
+ * 기록 탭의 조회 실패 문구 옆에 둔다. 보이는 동안 머리글의 돋보기가 찾기를 열지 않게 알린다(#533).
  * 다시 시도해 기록을 받으면 실패 문구와 함께 사라지면서 돋보기도 다시 눌린다.
  *
  * @example <><RecordsLoadFailedMark /><LoadErrorMessage message={tiles.message} /></>

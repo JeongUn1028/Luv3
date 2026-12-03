@@ -11,7 +11,7 @@ export interface Member {
   nickname: string;
   /** 하고 싶은 것 목록 보기(#497). 사람마다 하나라 이 사람의 모든 기기에서 같다 */
   todoListView: TodoListView;
-  /** 업데이트 소식 창(#517)에서 마지막으로 본 버전. 본 적이 없으면 `undefined` */
+  /** 업데이트 소식 창(#539)에서 마지막으로 본 버전. 본 적이 없으면 `undefined` */
   seenReleaseVersion: string | undefined;
 }
 
@@ -77,7 +77,7 @@ export const getCurrentMember = async (): Promise<Member> => {
 
 /**
  * 현재 로그인한 멤버. 로그인하지 않았거나 허용목록에 없으면 다른 화면으로 보내지 않고 `undefined`를 돌려준다.
- * 로그인 화면까지 감싸는 루트 레이아웃(업데이트 소식 창, #517)처럼 보낼 곳이 없는 데서 쓴다.
+ * 로그인 화면까지 감싸는 루트 레이아웃(업데이트 소식 창, #539)처럼 보낼 곳이 없는 데서 쓴다.
  * 쿠키를 읽으므로 cacheComponents에서는 반드시 <Suspense> 안의 컴포넌트에서 호출한다.
  *
  * @throws {MemberLoadError} 허용목록 조회가 실패했을 때
