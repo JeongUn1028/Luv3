@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
-import { PUSH_OPEN_MESSAGE, PUSH_RECEIVED_MESSAGE } from "./message";
+import { PUSH_OPEN_MESSAGE, PUSH_OPEN_PENDING_CACHE, PUSH_OPEN_PENDING_KEY, PUSH_RECEIVED_MESSAGE } from "./message";
 
 // public/sw.js는 번들을 거치지 않는 그냥 스크립트라, 가짜 서비스 워커 전역(self)을 만들어 그 안에서 실행해 본다
 const SOURCE = readFileSync(new URL("../../../public/sw.js", import.meta.url), "utf8");
@@ -47,6 +47,7 @@ const createFakeCaches = (initial: Record<string, Record<string, string>>) => {
       put: async (request: Request | string, response: Response) => {
         store.set(toPath(request), await response.text());
       },
+      delete: (request: Request | string) => Promise.resolve(store.delete(toPath(request))),
     });
   };
   return {
@@ -153,6 +154,12 @@ const withOfflinePage = { [OFFLINE_CACHE]: { [OFFLINE_PAGE_PATH]: "안내 화면
 const pushData = (text: string) => ({ json: () => JSON.parse(text) as unknown });
 
 const clickEvent = (url: unknown) => ({ notification: { close: vi.fn(), data: { url } } });
+
+/** 알림을 누를 때 맡겨 둔 주소(#519). 없으면 undefined */
+const readPending = (stores: Map<string, Map<string, string>>): { type: unknown; url: unknown; id: unknown; savedAt: unknown } | undefined => {
+  const body = stores.get(PUSH_OPEN_PENDING_CACHE)?.get(PUSH_OPEN_PENDING_KEY);
+  return body === undefined ? undefined : (JSON.parse(body) as { type: unknown; url: unknown; id: unknown; savedAt: unknown });
+};
 
 const fakeWindow = (navigate: FakeWindow["navigate"] = () => Promise.resolve(undefined)): FakeWindow => {
   const window: FakeWindow = { url: `${ORIGIN}/records`, focus: vi.fn(() => Promise.resolve(window)), navigate: vi.fn(navigate) };
@@ -539,7 +546,7 @@ describe("서비스 워커 알림 누르기", () => {
 
     // Assert
     expect(opened.focus).toHaveBeenCalled();
-    expect(received).toEqual([{ type: PUSH_OPEN_MESSAGE, url: `${ORIGIN}/dates/1?photo=2` }]);
+    expect(received).toEqual([{ type: PUSH_OPEN_MESSAGE, url: `${ORIGIN}/dates/1?photo=2`, id: expect.any(String) }]);
     expect(opened.navigate).not.toHaveBeenCalled();
     expect(worker.openWindow).not.toHaveBeenCalled();
   });
@@ -558,10 +565,11 @@ describe("서비스 워커 알림 누르기", () => {
       await vi.advanceTimersByTimeAsync(3000);
       await clicked;
 
-      // Assert
+      // Assert: 아이폰에서 창이 옮겨지지 않았을 때 앱이 꺼내 쓰도록 맡긴 주소는 남긴다
       expect(opened.postMessage).toHaveBeenCalled();
       expect(opened.navigate).toHaveBeenCalledWith(`${ORIGIN}/settings`);
       expect(worker.openWindow).not.toHaveBeenCalled();
+      expect(readPending(worker.stores)?.url).toBe(`${ORIGIN}/settings`);
     } finally {
       vi.useRealTimers();
     }
@@ -606,5 +614,121 @@ describe("서비스 워커 알림 누르기", () => {
 
   it("앱 창에 보내는 주소 메시지 종류는 앱이 기다리는 값과 같다", () => {
     expect(SOURCE).toContain(`const PUSH_OPEN_MESSAGE = "${PUSH_OPEN_MESSAGE}";`);
+  });
+
+  // 아이폰에서 멈춰 있던 앱은 주소 메시지를 놓칠 수 있다(#519). 앱이 앞으로 나올 때 맡긴 주소를 꺼내 옮긴다
+  it("알림을 누르면 열 주소를 누른 시각·표시와 함께 맡겨 둔다", async () => {
+    // Arrange
+    const worker = loadServiceWorker();
+    const before = Date.now();
+
+    // Act
+    await worker.dispatch("notificationclick", clickEvent("/dates/1#record-comments"));
+
+    // Assert
+    const pending = readPending(worker.stores);
+    expect(pending).toEqual({ type: PUSH_OPEN_MESSAGE, url: `${ORIGIN}/dates/1#record-comments`, id: expect.any(String), savedAt: expect.any(Number) });
+    expect(pending?.savedAt).toBeGreaterThanOrEqual(before);
+    expect(pending?.savedAt).toBeLessThanOrEqual(Date.now());
+  });
+
+  // 창을 앞으로 가져오면 앱이 바로 맡긴 주소를 찾는다. 그 전에 맡겨야 놓치지 않는다
+  it("열린 앱 창을 앞으로 가져오기 전에 주소를 맡긴다", async () => {
+    // Arrange
+    const opened = fakeWindow();
+    let pendingWhenFocused: unknown;
+    opened.focus = vi.fn(() => {
+      pendingWhenFocused = readPending(worker.stores)?.url;
+      return Promise.resolve(opened);
+    });
+    opened.postMessage = vi.fn((_: unknown, [reply]: MessagePort[] = []) => reply?.postMessage({ type: PUSH_OPEN_MESSAGE }));
+    const worker = loadServiceWorker({ windows: [opened] });
+
+    // Act
+    await worker.dispatch("notificationclick", clickEvent("/dates/1#record-comments"));
+
+    // Assert
+    expect(pendingWhenFocused).toBe(`${ORIGIN}/dates/1#record-comments`);
+  });
+
+  it("누를 때마다 다른 표시를 붙인다", async () => {
+    // Arrange
+    const worker = loadServiceWorker();
+
+    // Act
+    await worker.dispatch("notificationclick", clickEvent("/settings"));
+    const first = readPending(worker.stores)?.id;
+    await worker.dispatch("notificationclick", clickEvent("/settings"));
+    const second = readPending(worker.stores)?.id;
+
+    // Assert
+    expect(first).not.toBe(second);
+  });
+
+  it("주소를 맡기지 못해도 앱을 연다", async () => {
+    // Arrange
+    const worker = loadServiceWorker();
+    worker.self.caches.open = () => Promise.reject(new DOMException("quota", "QuotaExceededError"));
+
+    // Act
+    await worker.dispatch("notificationclick", clickEvent("/settings"));
+
+    // Assert
+    expect(worker.openWindow).toHaveBeenCalledWith(`${ORIGIN}/settings`);
+  });
+
+  // 남겨 두면 한참 뒤 앱이 앞으로 나올 때 같은 곳으로 다시 옮길 수 있다
+  it("앱이 받았다고 답하면 맡긴 주소를 지운다", async () => {
+    // Arrange
+    const opened = fakeWindow();
+    opened.postMessage = vi.fn((_: unknown, [reply]: MessagePort[] = []) => reply?.postMessage({ type: PUSH_OPEN_MESSAGE }));
+    const worker = loadServiceWorker({ windows: [opened] });
+
+    // Act
+    await worker.dispatch("notificationclick", clickEvent("/dates/1#record-comments"));
+
+    // Assert
+    expect(readPending(worker.stores)).toBeUndefined();
+  });
+
+  it("앱이 답하는 사이 다른 알림을 눌러 맡긴 주소는 지우지 않는다", async () => {
+    // Arrange
+    const opened = fakeWindow();
+    const newer = JSON.stringify({ type: PUSH_OPEN_MESSAGE, url: `${ORIGIN}/settings`, id: "newer-click", savedAt: Date.now() });
+    opened.postMessage = vi.fn((_: unknown, [reply]: MessagePort[] = []) => {
+      worker.stores.get(PUSH_OPEN_PENDING_CACHE)?.set(PUSH_OPEN_PENDING_KEY, newer);
+      reply?.postMessage({ type: PUSH_OPEN_MESSAGE });
+    });
+    const worker = loadServiceWorker({ windows: [opened] });
+
+    // Act
+    await worker.dispatch("notificationclick", clickEvent("/dates/1#record-comments"));
+
+    // Assert
+    expect(readPending(worker.stores)?.id).toBe("newer-click");
+  });
+
+  // 창을 앞으로 가져오기·새로 열기는 누른 직후에만 허락된다
+  it("주소 맡기기가 늦어지면 오래 기다리지 않고 앱을 연다", async () => {
+    vi.useFakeTimers();
+    try {
+      // Arrange
+      const worker = loadServiceWorker();
+      worker.self.caches.open = () => new Promise(() => undefined);
+
+      // Act
+      void worker.dispatch("notificationclick", clickEvent("/settings"));
+      await vi.advanceTimersByTimeAsync(300);
+
+      // Assert
+      expect(worker.openWindow).toHaveBeenCalledWith(`${ORIGIN}/settings`);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("주소를 맡기는 저장소 이름·자리는 앱이 찾는 값과 같다", () => {
+    expect(SOURCE).toContain(`const PUSH_OPEN_PENDING_CACHE = "${PUSH_OPEN_PENDING_CACHE}";`);
+    expect(SOURCE).toContain(`const PUSH_OPEN_PENDING_KEY = "${PUSH_OPEN_PENDING_KEY}";`);
   });
 });
