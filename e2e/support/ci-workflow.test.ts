@@ -107,6 +107,20 @@ describe("CI의 E2E 나눠 돌리기", () => {
       expect((steps ?? []).some((step) => step.run?.includes(SHARD_ARGUMENT))).toBe(true);
     }
   });
+
+  // PR은 로컬 전체 뒤라 바뀐 것에 이어진 스펙만, main은 전체(#541). 범위를 정하기 전에 돌거나 인자를 빠뜨리면 늘 전체가 돌거나 범위가 어긋난다
+  it("나눈 잡은 E2E를 돌리기 전에 범위를 정하고, 정한 인자를 E2E 실행에 붙인다", () => {
+    for (const id of shardJobIds) {
+      const runs = (getJob(id).steps ?? []).map((step) => step.run ?? "");
+      const scopeAt = runs.findIndex((run) => run.includes("scripts/e2e-scope/scope.mts"));
+      const e2eAt = runs.findIndex((run) => run.includes("pnpm test:e2e --shard="));
+
+      expect(scopeAt).toBeGreaterThanOrEqual(0);
+      expect(scopeAt).toBeLessThan(e2eAt);
+      expect(runs[scopeAt]).toMatch(/git fetch --no-tags --depth=1 origin "\$BASE_REF"/);
+      expect(runs[e2eAt]).toMatch(/ \$E2E_SCOPE_ARGS$/);
+    }
+  });
 });
 
 describe("워크플로 잡의 시간 제한", () => {

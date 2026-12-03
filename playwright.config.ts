@@ -28,7 +28,7 @@ export default defineConfig<DeviceOptions>({
   // 4개로 재 보니 테스트 시간이 대마다 0.2~0.9분, 전체로는 약 30초 줄었을 뿐이라 부하 위험을 지지 않는다(#241).
   // 로컬은 기본값(코어의 절반)에 4개 상한을 둔다. 코어가 많아 작업자가 늘면 Chrome 창이 죽거나 시간 초과가 났다(근거는 README, #243)
   workers: process.env.CI ? 2 : Math.min(LOCAL_MAX_WORKERS, Math.max(1, Math.floor(availableParallelism() / 2))),
-  // CI 잡 시간 제한(15분)보다 먼저 끝내, 멈춘 대도 실패 보고서를 남기게 한다. 평소 대마다 4분 안팎이다
+  // CI 잡 시간 제한(15분)보다 먼저 끝내, 멈춘 대도 실패 보고서를 남기게 한다. main(두 기기 전체)에서 앱 빌드를 포함해 대마다 7~8분이다
   globalTimeout: process.env.CI ? 10 * 60_000 : undefined,
   forbidOnly: Boolean(process.env.CI),
   // CI에서 우연히 한 번 실패한 테스트는 한 번 더 돌린다. 데이터 이름에 무작위 조각을 붙여 앞 시도가 남긴 데이터와 부딪치지 않는다(#242).
