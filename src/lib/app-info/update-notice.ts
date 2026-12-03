@@ -1,4 +1,4 @@
-// 업데이트 소식 창(#517). 앱이 새 버전이 된 뒤 처음 열 때 지금 버전에서 바뀐 것을 한 번 보여 줄지 정한다
+// 업데이트 소식 창(#539). 앱이 새 버전이 된 뒤 처음 열 때 지금 버전에서 바뀐 것을 한 번 보여 줄지 정한다
 import type { AppRelease } from "./releases";
 
 const toVersionParts = (version: string): number[] => version.split(".").map(Number);

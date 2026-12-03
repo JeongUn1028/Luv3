@@ -7,7 +7,7 @@ import { expect, openScreen, test } from "./support/test";
 import { getSaveButton, getSubmitButton, getTab, pickPhoto } from "./support/actions";
 import { createTestName } from "./support/names";
 
-// 입력 오류·실패 안내를 어디에 보이고 언제 지우는지 고정한다(#259)
+// 입력 오류·실패 안내를 어디에 보이고 언제 지우는지 고정한다(#531)
 
 const [TODO] = E2E_TODOS;
 const FIX_FIELDS_NOTICE = "입력한 내용을 확인해 주세요.";
@@ -177,7 +177,7 @@ test.describe("지난 실패 문구는 다른 화면에 다녀오면 지운다",
   });
 
   test("댓글을 남기지 못한 안내", async ({ page }, testInfo) => {
-    // Arrange: 남기는 요청만 끊어 댓글은 생기지 않는다(#261)
+    // Arrange: 남기는 요청만 끊어 댓글은 생기지 않는다(#533)
     const recordId = randomUUID();
     const deleteRecord = await createDisposableRecord({ id: recordId, title: createTestName("E2E 지난 댓글 실패", testInfo) });
     const commentInput = page.locator("#comment-content").locator("visible=true");
@@ -206,7 +206,7 @@ test.describe("지난 실패 문구는 다른 화면에 다녀오면 지운다",
   });
 
   test("닉네임을 저장하지 못한 안내", async ({ page }) => {
-    // Arrange: 저장 요청만 실패시켜 함께 쓰는 닉네임은 바뀌지 않는다(#261)
+    // Arrange: 저장 요청만 실패시켜 함께 쓰는 닉네임은 바뀌지 않는다(#533)
     const nicknameInput = page.getByLabel("닉네임", { exact: true }).locator("visible=true");
     await openScreen(page, "/settings", page.getByRole("link", { name: /^닉네임/ }));
     await page.getByRole("link", { name: /^닉네임/ }).click();

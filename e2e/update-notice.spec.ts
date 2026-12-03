@@ -6,7 +6,7 @@ import { getTab, isScreenRequest, signInToHome } from "./support/actions";
 import { createDisposableMember, getSeenReleaseVersion, setSeenReleaseVersion } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
 
-// 업데이트 소식 창(#517). 본 버전은 사람마다 하나라 전용 계정을 바꾸면 나란히 도는 다른 테스트에 창이 뜬다. 테스트마다 임시 계정을 쓴다
+// 업데이트 소식 창(#539). 본 버전은 사람마다 하나라 전용 계정을 바꾸면 나란히 도는 다른 테스트에 창이 뜬다. 테스트마다 임시 계정을 쓴다
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const CURRENT_VERSION = packageJson.version;

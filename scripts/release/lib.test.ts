@@ -12,7 +12,7 @@ const GENERATED_BODY = [
   "**Full Changelog**: https://github.com/JeongUn1028/Luv3/compare/v1.2.0...v1.3.0",
 ].join("\n");
 
-const SUMMARY = "- **할 일**: 여러 개를 연달아 옮길 수 있어요(#445)\n- 알림을 못 받는 브라우저에서는 그렇다고 알려 줘요(#432)";
+const SUMMARY = "- **할 일**: 여러 개를 연달아 옮길 수 있어요(#445)\n- 알림을 못 받는 브라우저에서는 그렇다고 알려 줘요(#538)";
 
 describe("addReleaseSummary", () => {
   it("요약을 버전 제목과 자동 목록 사이에 넣는다", () => {
@@ -25,7 +25,7 @@ describe("addReleaseSummary", () => {
         "## 1.3.0 (2026-11-20)",
         "",
         "- **할 일**: 여러 개를 연달아 옮길 수 있어요(#445)",
-        "- 알림을 못 받는 브라우저에서는 그렇다고 알려 줘요(#432)",
+        "- 알림을 못 받는 브라우저에서는 그렇다고 알려 줘요(#538)",
         "",
         "## What's Changed",
         "* feat: 할 일 연달아 옮기기 by @JeongUn1028 in https://github.com/JeongUn1028/Luv3/pull/445",

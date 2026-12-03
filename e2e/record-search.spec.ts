@@ -370,7 +370,7 @@ test.describe("기록 찾기", () => {
   });
 
   test("태그와 검색어로 찾다 들어간 상세에서 같은 태그를 눌러도 검색어를 지우고 그 태그의 기록을 모두 보여 준다", async ({ page }) => {
-    // Arrange: 주소의 태그가 그대로라 태그가 바뀌었는지로는 상세에서 온 것을 알 수 없는 경우다(#261)
+    // Arrange: 주소의 태그가 그대로라 태그가 바뀌었는지로는 상세에서 온 것을 알 수 없는 경우다(#533)
     const [firstId, secondId] = [randomUUID(), randomUUID()];
     const tag = createWord();
     const titleWord = createWord();

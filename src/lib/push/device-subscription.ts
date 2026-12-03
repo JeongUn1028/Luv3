@@ -41,7 +41,7 @@ const adoptIfUsable = async (publicKey: string): Promise<void> => {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   const subscription = await getThisDevicePushSubscription();
   // 알림 열쇠를 바꾸기 전의 구독으로는 보낼 수 없다. 설정 화면에서 다시 켤 때 새로 만든다.
-  // 알림 서비스 목록 밖 구독은 서버가 저장하지 않아 맞출 것이 없다. 설정 화면을 열면 끊는다(#432)
+  // 알림 서비스 목록 밖 구독은 서버가 저장하지 않아 맞출 것이 없다. 설정 화면을 열면 끊는다(#538)
   if (!subscription || !isUsableSubscription(subscription, toApplicationServerKey(publicKey)) || !isPushServiceEndpoint(subscription.endpoint)) return;
   await savePushSubscriptionRow(subscription);
 };

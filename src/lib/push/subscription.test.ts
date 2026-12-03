@@ -60,7 +60,7 @@ describe("toPushStatus", () => {
     expect(toPushStatus({ support, permission, hasSubscription, isServiceUnsupported: false })).toBe(expected);
   });
 
-  // 알림 서비스 목록 밖 브라우저(#432)는 허락해도 알림이 오지 않아 켜기 버튼 대신 받을 수 없다고 보여 준다
+  // 알림 서비스 목록 밖 브라우저(#538)는 허락해도 알림이 오지 않아 켜기 버튼 대신 받을 수 없다고 보여 준다
   it.each(["granted", "default", "denied"] as const)("알림 서비스 목록 밖 브라우저는 허락 상태(%s)와 상관없이 켤 수 없다", (permission) => {
     // Act & Assert
     expect(toPushStatus({ support: "supported", permission, hasSubscription: false, isServiceUnsupported: true })).toBe("unsupported");
@@ -140,7 +140,7 @@ describe("isPushServiceEndpoint", () => {
     expect(isPushServiceEndpoint(endpoint)).toBe(false);
   });
 
-  // 앱이 받은 주소를 DB가 거절하면 켜기가 계속 실패한다(#432). 두 목록이 어긋나지 않게, 제약을 마지막으로 정한 마이그레이션과 비교한다
+  // 앱이 받은 주소를 DB가 거절하면 켜기가 계속 실패한다(#538). 두 목록이 어긋나지 않게, 제약을 마지막으로 정한 마이그레이션과 비교한다
   it("알림 서비스 목록이 DB의 구독 주소 제약과 같다", () => {
     // Arrange
     const directory = "supabase/migrations";

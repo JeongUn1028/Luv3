@@ -71,7 +71,7 @@ const forgetServiceUnsupported = () => {
 };
 
 /**
- * 구독 주소가 알림 서비스 목록 밖이면(#432) 기억해 두고 브라우저 구독을 끊는다. 서버는 그런 주소를 저장하지 않아 지울 행이 없다.
+ * 구독 주소가 알림 서비스 목록 밖이면(#538) 기억해 두고 브라우저 구독을 끊는다. 서버는 그런 주소를 저장하지 않아 지울 행이 없다.
  * 구독이 남아 있으면 다시 열 때 "켜짐"으로 보이지만 알림은 오지 않는다. 끊기가 실패해도 안내는 보이도록 먼저 기억한다.
  */
 const dropUnsupportedSubscription = async (subscription: PushSubscription | null): Promise<boolean> => {
@@ -159,7 +159,7 @@ export const usePushNotifications = (publicKey: string): PushNotificationsState 
         await existing.unsubscribe();
       }
       const subscription = existing && isUsable ? existing : await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: serverKey });
-      // 알림 서비스 목록 밖 브라우저는 저장이 늘 거절돼 "다시 시도"가 소용없다. 끊고 받을 수 없다고 보여 준다(#432)
+      // 알림 서비스 목록 밖 브라우저는 저장이 늘 거절돼 "다시 시도"가 소용없다. 끊고 받을 수 없다고 보여 준다(#538)
       if (await dropUnsupportedSubscription(subscription)) {
         setCheckedStatus("unsupported");
         return;

@@ -11,7 +11,7 @@ import { scrollAreaToTop } from "@/lib/navigation/scroll-memory";
 
 /**
  * 검색 칸은 내용 맨 위에 있으므로 누를 때 맨 위로 올린다.
- * 기록을 불러오지 못한 오류 화면에서는 찾을 기록이 없어 열지 않는다. 이미 열려 있으면 닫을 수는 있게 둔다(#261)
+ * 기록을 불러오지 못한 오류 화면에서는 찾을 기록이 없어 열지 않는다. 이미 열려 있으면 닫을 수는 있게 둔다(#533)
  */
 const SearchToggle = (): ReactElement => {
   const { isOpen } = parseRecordFilter(useSearchParams());

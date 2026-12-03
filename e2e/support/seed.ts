@@ -18,7 +18,7 @@ const createAdminClient = (): AdminClient => {
 };
 
 /**
- * E2E 멤버가 이미 본 업데이트 버전(#517). 지금 버전을 본 것으로 두어 업데이트 소식 창이 다른 테스트의 화면을 가리지 않게 한다.
+ * E2E 멤버가 이미 본 업데이트 버전(#539). 지금 버전을 본 것으로 두어 업데이트 소식 창이 다른 테스트의 화면을 가리지 않게 한다.
  * 소식 창을 보는 테스트는 `setSeenReleaseVersion`으로 본 적 없는 사람을 만든다.
  */
 const SEEN_CURRENT_VERSION = packageJson.version;
@@ -519,7 +519,7 @@ export const getTodoContent = async (id: string): Promise<string | undefined> =>
  * 로그인해 쓸 수 있는 임시 멤버 계정을 만든다. 비밀번호를 바꾸는 테스트처럼 전용 계정을 쓰면 다른 테스트의 로그인이 끊기는 경우에 쓴다.
  * `remove`는 계정을 지운다. 실행이 중간에 끊겨 남은 것은 다음 실행의 `seedE2eData`가 지운다.
  *
- * 업데이트 소식 창(#517)이 가리지 않게 지금 버전을 본 것으로 만든다.
+ * 업데이트 소식 창(#539)이 가리지 않게 지금 버전을 본 것으로 만든다.
  *
  * @example const { email, remove } = await createDisposableMember(password)
  */
@@ -562,7 +562,7 @@ export const getTodoListView = async (memberId: string): Promise<string | undefi
 };
 
 /**
- * 멤버가 업데이트 소식 창에서 마지막으로 본 버전(#517). 본 적이 없으면 `undefined`.
+ * 멤버가 업데이트 소식 창에서 마지막으로 본 버전(#539). 본 적이 없으면 `undefined`.
  *
  * @example expect(await getSeenReleaseVersion(memberId)).toBe("1.7.0")
  */
@@ -573,7 +573,7 @@ export const getSeenReleaseVersion = async (memberId: string): Promise<string | 
 };
 
 /**
- * 멤버가 본 업데이트 버전을 바꾼다(#517). `undefined`면 본 적 없는 사람이 된다.
+ * 멤버가 본 업데이트 버전을 바꾼다(#539). `undefined`면 본 적 없는 사람이 된다.
  *
  * @example await setSeenReleaseVersion(memberId, undefined)
  */

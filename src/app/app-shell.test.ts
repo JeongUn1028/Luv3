@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readSource, readSourceLines } from "@/test-utils/source";
 
 // 홈 화면 앱을 처음 띄우면 iOS가 뷰포트를 상태바만큼 작게(852 → 793) 알리고, 그동안 fixed 요소도 793 기준으로 그린다(#51).
-// 문서 스크롤 대신 화면 틀(PageShell) 안쪽에서만 스크롤하게 하고, 틀·하단 탭·safe-area 규칙을 한곳에 모은다(#63, #58).
+// 문서 스크롤 대신 화면 틀(PageShell) 안쪽에서만 스크롤하게 하고, 틀·하단 탭·safe-area 규칙을 한곳에 모은다(#528, #58).
 // Vitest(node)로는 레이아웃을 잴 수 없어 소스 규칙으로 고정한다. 화면 높이·하단 탭 위치는 e2e/screen-fit.spec.ts가 잰다.
 // 남은 코드 모양 검사는 iOS에서만 나는 현상(첫 실행 793, 튕김, 입력 칸 확대, 시간 칸)이거나 E2E 데이터·화면으로 만들기 어려운 상태라
 // E2E로 옮기지 않았다. 검사마다 이유를 적어 둔다(#195).

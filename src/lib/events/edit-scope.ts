@@ -2,7 +2,7 @@ import { isIsoDate } from "@/lib/form";
 import type { EventDraft, EventEditScope, EventRow } from "./form";
 
 /**
- * 범위마다 마지막으로 고른 날짜와 함께 여부. 범위를 바꿨다 돌아오면 고쳐 둔 값을 되살린다(#261).
+ * 범위마다 마지막으로 고른 날짜와 함께 여부. 범위를 바꿨다 돌아오면 고쳐 둔 값을 되살린다(#533).
  *
  * @example const scopeValues: ScopeValues = { occurrence: { date: "2026-11-30", isTogether: true } };
  */

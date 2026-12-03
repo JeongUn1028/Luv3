@@ -25,7 +25,7 @@ const TrashPhotoHeader = ({ center }: { center?: ReactNode }) => (
 const TrashPhoto = async ({ params }: Pick<PageProps<"/settings/trash/[id]">, "params">) => {
   const { id } = await params;
   // 허용목록 확인과 함께 시작하고, 허용목록 밖 계정은 로그아웃 처리 경로로 보낸다
-  // 남은 날을 지금 시각으로 세므로, 시각을 읽기 전에 요청 때 그리는 칸임을 알린다(cacheComponents, #385)
+  // 남은 날을 지금 시각으로 세므로, 시각을 읽기 전에 요청 때 그리는 칸임을 알린다(cacheComponents, #536)
   await connection();
   const [, photo] = await withCurrentMember(() => catchLoadError(() => getTrashPhoto(id, new Date()), TrashLoadError));
 

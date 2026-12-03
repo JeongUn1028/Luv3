@@ -116,7 +116,7 @@ export const CommentThread = ({ recordId, comments, memberNickname, memberId }: 
         if (finishDeleteFailed(true)) setDeleteNotice(DELETE_FAILED_MESSAGE);
         return;
       }
-      // 화면을 떠났으면 알림과 새로 받기는 도우미가 맡는다(#261)
+      // 화면을 떠났으면 알림과 새로 받기는 도우미가 맡는다(#533)
       if (!finishDeleted()) return;
       // await 뒤의 갱신은 다시 transition으로 감싸야 지운 댓글이 다시 보이지 않고 한 번에 바뀐다
       startTransition(() => keepAction({ type: "remove", id: commentId }));
