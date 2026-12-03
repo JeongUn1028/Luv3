@@ -10,6 +10,7 @@ const PAGES_WITH_LOAD = [
   "app/settings/trash/page.tsx",
   "app/settings/trash/[id]/page.tsx",
   "app/records/map/page.tsx",
+  "app/notifications/page.tsx",
 ] as const;
 
 describe("조회가 있는 화면의 회원 확인", () => {

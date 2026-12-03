@@ -84,6 +84,21 @@ export const SettingsIcon = ({ className }: IconProps): ReactElement => (
   </LineIcon>
 );
 
+/** 알림(종) 아이콘. 홈 오른쪽 위 설정 왼쪽에 두고, 새 소식이 있으면 분홍으로 칠한다(#522) */
+export const BellIcon = ({ className }: IconProps): ReactElement => (
+  <LineIcon className={className}>
+    <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" />
+    <path d="M10 20.5a2.2 2.2 0 0 0 4 0" />
+  </LineIcon>
+);
+
+/** 말풍선 아이콘. 알림 기록의 댓글 줄에 쓴다 */
+export const CommentIcon = ({ className }: IconProps): ReactElement => (
+  <LineIcon className={className}>
+    <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z" />
+  </LineIcon>
+);
+
 /** 뒤로 가기 아이콘 */
 export const BackIcon = ({ className }: IconProps): ReactElement => (
   <LineIcon className={className}>
