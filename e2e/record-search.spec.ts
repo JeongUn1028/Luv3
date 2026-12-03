@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { returnToApp } from "./support/actions";
+import { returnToApp, signInWithOwnSession } from "./support/actions";
 import { createDisposableRecord, createDisposableRecords, getRecordIdsByTitle, renameRecord, setRecordSearchFields, setRecordTags } from "./support/seed";
 import { expect, getScrollArea, getScrollAreaOverflow, openScreen, test } from "./support/test";
 
@@ -23,7 +23,14 @@ const isFirstSearchFor = (url: string, word: string): boolean => {
   return pathname === "/api/records/search" && searchParams.get("q") === word && !searchParams.has("beforeId");
 };
 
-test.describe("기록 찾기", () => {
+// 시계를 61분 건너뛰면 브라우저가 로그인을 연장한다. 공용 로그인으로 둘이 나란히 연장하면 늦은 쪽이 거절돼 로그인이 풀리므로(#520) 따로 로그인한다
+test.describe("기록 찾기 결과를 오래 띄워 두면", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test.beforeEach(async ({ page }) => {
+    await signInWithOwnSession(page);
+  });
+
   test("찾은 결과를 오래 띄워 두면 사진 주소를 더 쓸 수 없기 전에 같은 조건으로 다시 찾는다(#410)", async ({ page }) => {
     // Arrange
     const id = randomUUID();
@@ -79,7 +86,9 @@ test.describe("기록 찾기", () => {
       await deleteRecord();
     }
   });
+});
 
+test.describe("기록 찾기", () => {
   test("평소에는 검색 칸이 없고, 돋보기로 열고 닫으면 적은 글자도 지워진다", async ({ page }) => {
     // Arrange
     await openScreen(page, "/records", page.getByRole("button", { name: "기록 찾기" }));

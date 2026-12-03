@@ -4,7 +4,7 @@ import { toKstDate } from "@/lib/anniversary";
 import { CALENDAR_PATH } from "@/lib/calendar/month";
 import { TODOS_PATH } from "@/lib/todos/list";
 import { withJpegExif } from "@/test-utils/exif-image";
-import { BASE_URL, PHOTO_FIXTURE_PATH } from "./constants";
+import { BASE_URL, E2E_MEMBER, PHOTO_FIXTURE_PATH } from "./constants";
 
 // 여러 스펙이 함께 쓰는 화면 조작 도우미(#196). 화면은 숨긴 채 남아 있을 수 있어(Activity) 보이는 것만 고른다
 
@@ -124,6 +124,20 @@ export const signIn = async (page: Page, email: string, password: string): Promi
 export const signInToHome = async (page: Page, email: string, password: string): Promise<void> => {
   await signIn(page, email, password);
   await page.waitForURL(`${BASE_URL}/`);
+};
+
+/**
+ * 공용 로그인 상태를 쓰지 않고 테스트 계정으로 새로 로그인해 이 테스트만의 로그인을 만든다(#520).
+ * 시계를 1시간 넘게 건너뛰면 브라우저가 로그인을 연장하며 연장 토큰을 바꾼다. 같은 공용 상태를 쓰는 다른 테스트가 바뀌기 전 토큰을
+ * 10초 넘게 지나 쓰면 Supabase가 재사용으로 보고 거절해, 그 테스트의 로그인이 풀린다.
+ * `test.use({ storageState: { cookies: [], origins: [] } })`와 함께 쓴다.
+ *
+ * @example await signInWithOwnSession(page)
+ */
+export const signInWithOwnSession = async (page: Page): Promise<void> => {
+  const password = process.env.E2E_MEMBER_PASSWORD;
+  if (!password) throw new Error("E2E_MEMBER_PASSWORD가 없습니다. global-setup이 돌았는지 확인해 주세요.");
+  await signInToHome(page, E2E_MEMBER.email, password);
 };
 
 /**
