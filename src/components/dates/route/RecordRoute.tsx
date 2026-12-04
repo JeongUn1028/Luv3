@@ -41,7 +41,7 @@ export const RecordRoute = ({ route, appKey }: RecordRouteProps): ReactElement =
           이날 다닌 곳
         </h2>
         <p className="text-[12px] text-ink-sub">
-          {route.points.length}곳 · 모음 순서
+          모음 {route.points.length}개 · 모음 순서
         </p>
       </div>
       <div className="relative mt-2 h-52 overflow-hidden rounded-2xl bg-surface">

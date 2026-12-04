@@ -173,13 +173,25 @@ export const planThumbRequests = ({
 };
 
 /**
- * 핀을 눌렀을 때 서버 응답을 기다리지 않고 사진 줄에 먼저 보여 줄 사진. 핀 썸네일과 함께 받아 둔 대표 사진이 아직 쓸 만하면 그 한 장, 아니면 빈 목록이다(#300).
+ * 핀을 눌렀을 때 서버 응답을 기다리지 않고 사진 줄에 먼저 보여 줄 사진(#300). 연 핀마다 받아 둔 대표 사진이 아직 쓸 만하면 그 사진을 핀 순서대로 돌려준다.
+ * 겹친 핀을 함께 열면(#548) 첫 묶음 안에 드는 핀의 대표 사진만 넣는다. 첫 묶음을 받으면 그 묶음이 먼저 보인 사진을 대신하므로, 뒤 묶음 사진은 사라졌다 다시 나오기 때문이다.
  *
- * @example const initialPhotos = toInitialStripPhotos({ coverId: spot.key, cached: thumbsRef.current, now: Date.now() })
+ * @example const initialPhotos = toInitialStripPhotos({ spots: [spot], cached: thumbsRef.current, now: Date.now() })
  */
-export const toInitialStripPhotos = ({ coverId, cached, now }: { coverId: string; cached: ReadonlyMap<string, CachedThumb>; now: number }): MapPhoto[] => {
-  const cover = cached.get(coverId);
-  return cover && isThumbFresh(cover, now) ? [cover] : [];
+export const toInitialStripPhotos = ({
+  spots,
+  cached,
+  now,
+}: {
+  spots: { key: string; photoIds: string[] }[];
+  cached: ReadonlyMap<string, CachedThumb>;
+  now: number;
+}): MapPhoto[] => {
+  const firstPageIds = new Set(spots.flatMap(({ photoIds }) => photoIds).slice(0, MAP_PHOTO_PAGE_SIZE));
+  return spots.flatMap(({ key }) => {
+    const cover = cached.get(key);
+    return cover && firstPageIds.has(key) && isThumbFresh(cover, now) ? [cover] : [];
+  });
 };
 
 /**

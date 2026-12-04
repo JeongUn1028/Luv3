@@ -1,10 +1,14 @@
-import type { MapPhotoSpot } from "@/lib/dates/map-spots";
+import { toPhotoSpotLabel, type MapPhotoSpot } from "@/lib/dates/map-spots";
 import { sumClusterPhotoCount } from "@/lib/map/cluster-count";
+import { findOverlapping } from "@/lib/map/overlap";
 import type { KakaoCluster, KakaoClusterItem, KakaoClusterStyle, KakaoCustomOverlay, KakaoMap, KakaoMarkerClusterer, KakaoMaps } from "@/lib/map/kakao-sdk";
 import { createPhotoPinElement, type PhotoPinElement } from "./photo-pin";
 
 /** 핀이 하나일 때의 확대 레벨. 동네가 보이는 정도다 */
 export const SINGLE_PIN_LEVEL = 3;
+
+/** 사진 핀 지름(px, `photo-pin.ts`의 size-[52px]). 가운데끼리 이보다 가까우면 겹친 핀이다 */
+const PHOTO_PIN_SIZE_PX = 52;
 
 /** 이 화면 픽셀 칸 안에 들어온 핀끼리 숫자 동그라미로 묶는다. 사진 핀(52px)이 겹치지 않을 만큼 */
 const CLUSTER_GRID_SIZE = 60;
@@ -94,7 +98,7 @@ export const drawPins = ({ maps, map, clusterer, spots, onPressSpot }: DrawPinsP
 
   const photoPins = spots.map((spot) => {
     const position = new maps.LatLng(spot.lat, spot.lng);
-    const pin = createPhotoPinElement({ label: `${spot.place} 사진 ${spot.photoIds.length}장`, count: spot.photoIds.length, onPress: () => onPressSpot(spot) });
+    const pin = createPhotoPinElement({ label: toPhotoSpotLabel(spot), count: spot.photoIds.length, onPress: () => onPressSpot(spot) });
     // clickable: 핀을 누를 때 지도의 누름(열린 칸 닫기)까지 일어나지 않게 한다. 휴대폰에서는 지도의 누름이 늦게 올 수 있어
     // RecordMapPins가 핀을 누른 직후의 지도 누름을 한 번 더 거른다(#300, `isMapClickFromPinPress`)
     const overlay = new maps.CustomOverlay({ position, content: pin.element, xAnchor: 0.5, yAnchor: 0.5, clickable: true });
@@ -126,4 +130,22 @@ export const findVisiblePhotoPins = (map: KakaoMap, photoPins: DrawnPhotoPin[]):
       // 화면이 숨겨지는 순간(Activity) 크기가 0이 된 지도를 다시 묶으면 모든 핀이 낱개로 풀려 보인다. 실제로 그려진 핀만 센다
       pin.element.getClientRects().length > 0,
   );
+};
+
+/**
+ * 누른 사진 핀과 지금 화면에서 겹친 사진 핀(누른 핀 포함)을 핀 순서대로 고른다(#548 사용자 결정 "화면에서 겹친 핀").
+ * 같은 곳의 모음 핀은 가장 가까이 당겨도 겹쳐 아래 핀을 누를 수 없어, 누르면 함께 연다. 레벨 3부터는 겹치는 핀이 숫자 동그라미로 묶인다.
+ * 가운데가 화면 밖이어도 누른 핀 아래에 걸친 핀이 있어, `findVisiblePhotoPins`와 달리 화면 범위로 거르지 않고 지도에 그려진 핀을 모두 본다.
+ *
+ * @example const spots = findOverlappingPhotoPins({ map, photoPins, pressed }).map(({ spot }) => spot)
+ */
+export const findOverlappingPhotoPins = ({ map, photoPins, pressed }: { map: KakaoMap; photoPins: DrawnPhotoPin[]; pressed: DrawnPhotoPin }): DrawnPhotoPin[] => {
+  const projection = map.getProjection();
+  return findOverlapping({
+    // 숫자 동그라미 안으로 들어간 핀과 숨겨진 화면의 핀은 뺀다
+    items: photoPins.filter(({ overlay, pin }) => Boolean(overlay.getMap()) && pin.element.getClientRects().length > 0),
+    pressed,
+    toPoint: ({ overlay }) => projection.containerPointFromCoords(overlay.getPosition()),
+    sizePx: PHOTO_PIN_SIZE_PX,
+  });
 };

@@ -24,7 +24,7 @@ const getFakeMapCounts = (page: Page): Promise<{ mapCount: number; boundsCount: 
   });
 
 /** 지도 위 사진 핀. 같은 이름의 스크린 리더용 목록 버튼은 글자로 이름을 가져 aria-label로만 고른다 */
-const getPhotoPin = (page: Page, place: string): Locator => page.getByLabel(`${place} 사진 1장`, { exact: true });
+const getPhotoPin = (page: Page, place: string): Locator => page.locator(`[aria-label^="${place} 사진 1장 · "]`);
 
 test.describe("기록 지도", () => {
   test("기록 탭의 지도 버튼을 누르면 지도 화면이 열리고, 버튼은 44px 넘게 눌린다", async ({ page }) => {

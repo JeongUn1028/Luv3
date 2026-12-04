@@ -16,6 +16,18 @@ export interface KakaoMap {
   /** 지금 화면에 보이는 범위 */
   getBounds: () => KakaoLatLngBounds;
   relayout: () => void;
+  /** 지도 좌표와 화면 좌표를 바꾸는 것. 겹친 핀·동선 점을 가를 때 쓴다(#548) */
+  getProjection: () => KakaoMapProjection;
+}
+
+/**
+ * 지도 좌표 ↔ 화면 좌표.
+ *
+ * @example const { x, y } = map.getProjection().containerPointFromCoords(position)
+ */
+export interface KakaoMapProjection {
+  /** 지도 요소 왼쪽 위를 기준으로 한 화면 좌표(px) */
+  containerPointFromCoords: (latLng: KakaoLatLng) => { x: number; y: number };
 }
 
 /** 지도에 보여 줄 범위 */
