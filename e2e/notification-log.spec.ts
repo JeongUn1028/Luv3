@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { Request } from "@playwright/test";
+import { COMMENTS_HEADING_ID } from "@/lib/comments/comment";
 import { E2E_MEMBER } from "./support/constants";
 import { isScreenRequest, signInToHome } from "./support/actions";
 import { createTestName } from "./support/names";
-import { createComment, createDisposableMember, createDisposableRecord } from "./support/seed";
+import { createComment, createDisposableMember, createDisposableRecord, setRecordSearchFields } from "./support/seed";
 import { expect, test } from "./support/test";
 
 // 알림 기록(#522): 상대가 남긴 것이 있으면 홈 종이 분홍(이름 "알림, 새 소식 있음")이고, 종을 누르면 새 소식 표시와 함께 보이며,
@@ -26,6 +27,8 @@ test.describe("알림 기록", () => {
     const me = await createDisposableMember(password, "알림나");
     const deleteRecord = await createDisposableRecord({ id: recordId, title });
     try {
+      // 글이 길어 댓글이 첫 화면 아래에 있어야, 줄을 누른 뒤 댓글 자리로 내려갔는지 알 수 있다
+      await setRecordSearchFields(recordId, { memo: Array.from({ length: 40 }, (_, index) => `긴 글 ${index}번째 줄`).join("\n"), caption: "" });
       await createComment({ recordId, content });
       const newBell = page.getByRole("link", { name: "알림, 새 소식 있음", exact: true }).locator("visible=true");
       await signInToHome(page, me.email, password);
@@ -57,9 +60,12 @@ test.describe("알림 기록", () => {
       // Act: 줄을 누른다
       await seenRow.tap();
 
-      // Assert: 알림을 눌렀을 때와 같이 그 기록의 댓글 자리로 가서 댓글이 보인다
-      await expect(page).toHaveURL(new RegExp(`/dates/${recordId}#record-comments$`));
+      // Assert: 알림을 눌렀을 때와 같이 그 기록의 댓글 자리로 가서 댓글이 보인다.
+      // 상세는 댓글로 내려간 뒤 주소의 `#` 조각을 지우므로(#545) `#`이 붙은 주소는 잠깐만 보인다. 경로와 댓글 제목이 화면에 들어왔는지로 본다(#560)
+      await expect.poll(() => new URL(page.url()).pathname).toBe(`/dates/${recordId}`);
+      await expect(page.locator(`#${COMMENTS_HEADING_ID}`).locator("visible=true")).toBeInViewport();
       await expect(page.getByText(content).locator("visible=true")).toBeVisible();
+      await expect.poll(() => new URL(page.url()).hash).toBe("");
     } finally {
       await deleteRecord();
       await me.remove();
