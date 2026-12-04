@@ -30,7 +30,7 @@ export const getMapPins = async (): Promise<MapPhotoSpot[]> => {
     fetchPage: (afterId, limit) => {
       const query = supabase
         .from("photos")
-        .select(`id, date_id, sort_order, record:dates!photos_date_id_fkey(date, created_at), ${PHOTO_GROUP_LOCATION_COLUMNS}`);
+        .select(`id, date_id, group_id, sort_order, record:dates!photos_date_id_fkey(date, created_at), ${PHOTO_GROUP_LOCATION_COLUMNS}`);
       return (afterId ? query.gt("id", afterId) : query).order("id").limit(limit);
     },
     toError,

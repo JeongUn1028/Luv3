@@ -12,10 +12,10 @@ import {
   type CachedThumb,
   type MapPhoto,
 } from "@/lib/dates/map-photos";
-import { toPhotoSpotsSignature, type MapPhotoSpot } from "@/lib/dates/map-spots";
+import { toPhotoSpotLabel, toPhotoSpotsSignature, type MapPhotoSpot } from "@/lib/dates/map-spots";
 import type { KakaoMarkerClusterer } from "@/lib/map/kakao-sdk";
 import { isMapClickFromPinPress } from "@/lib/map/pin-press";
-import { createClusterer, drawPins, findVisiblePhotoPins, type DrawnPhotoPin, type DrawnPins } from "./map-drawing";
+import { createClusterer, drawPins, findOverlappingPhotoPins, findVisiblePhotoPins, type DrawnPhotoPin, type DrawnPins } from "./map-drawing";
 import { MapPhotoStrip } from "./MapPhotoStrip";
 import type { LoadedKakaoMap } from "./use-kakao-map";
 
@@ -33,15 +33,18 @@ interface DrawnState extends DrawnPins {
   signature: string;
 }
 
-/** 연 칸. 받아 둔 대표 사진이 있으면 서버 응답 전에 먼저 보여 준다(#300) */
-interface OpenedSpot {
-  key: string;
+/** 연 칸. 겹친 핀을 누르면 여러 핀을 함께 연다(#548). 받아 둔 대표 사진이 있으면 서버 응답 전에 먼저 보여 준다(#300) */
+interface OpenedSpots {
+  /** 연 핀의 key. 핀 순서대로 */
+  keys: string[];
   initialPhotos: MapPhoto[];
 }
 
-/** 핀을 누른 순간 받아 둔 사진으로 연 칸을 만든다. 이미 연 칸이면 그대로 두어 다시 그리지 않는다 */
-const toOpenedSpot = (current: OpenedSpot | undefined, key: string, cached: ReadonlyMap<string, CachedThumb>): OpenedSpot =>
-  current?.key === key ? current : { key, initialPhotos: toInitialStripPhotos({ coverId: key, cached, now: Date.now() }) };
+/** 핀을 누른 순간 받아 둔 사진으로 연 칸을 만든다. 이미 같은 핀들을 연 칸이면 그대로 두어 다시 그리지 않는다 */
+const toOpenedSpots = (current: OpenedSpots | undefined, spots: MapPhotoSpot[], cached: ReadonlyMap<string, CachedThumb>): OpenedSpots => {
+  const keys = spots.map(({ key }) => key);
+  return current?.keys.join() === keys.join() ? current : { keys, initialPhotos: toInitialStripPhotos({ spots, cached, now: Date.now() }) };
+};
 
 /** 받은 썸네일을 그 사진이 대표인 핀에 넣는다 */
 const showThumb = (pinsByCover: Map<string, DrawnPhotoPin>, photoId: string, url: string): void => {
@@ -66,9 +69,10 @@ export const RecordMapPins = ({ pinsPromise, kakao }: RecordMapPinsProps): React
   const unavailableThumbsRef = useRef(new Set<string>());
   /** 마지막으로 핀을 누른 시각(performance.now). 그 누름이 지도로 이어져 칸을 바로 닫지 않게 한다 */
   const pinPressedAtRef = useRef<number | undefined>(undefined);
-  const [opened, setOpened] = useState<OpenedSpot | undefined>();
+  const [opened, setOpened] = useState<OpenedSpots | undefined>();
   const spots = result.status === "loaded" ? result.spots : undefined;
-  const openSpot = spots?.find(({ key }) => key === opened?.key);
+  // 다시 받은 핀 목록에서 사라진 핀은 빼고 보여 준다
+  const openSpots = spots?.filter(({ key }) => opened?.keys.includes(key)) ?? [];
 
   // 지도의 빈 곳을 누르면 열린 칸을 닫는다
   useEffect(() => {
@@ -88,9 +92,13 @@ export const RecordMapPins = ({ pinsPromise, kakao }: RecordMapPinsProps): React
     clustererRef.current ??= createClusterer(maps, map);
     const clusterer = clustererRef.current;
 
+    // 누른 핀과 화면에서 겹친 핀을 함께 연다(#548). 핀은 아래에서 그리므로 누르는 순간의 그린 핀으로 가른다
     const handlePressSpot = (spot: MapPhotoSpot) => {
       pinPressedAtRef.current = performance.now();
-      setOpened((current) => toOpenedSpot(current, spot.key, thumbsRef.current));
+      const photoPins = drawnRef.current?.photoPins ?? [];
+      const pressed = photoPins.find((photoPin) => photoPin.spot === spot);
+      const overlapping = pressed ? findOverlappingPhotoPins({ map, photoPins, pressed }).map((photoPin) => photoPin.spot) : [spot];
+      setOpened((current) => toOpenedSpots(current, overlapping, thumbsRef.current));
     };
 
     // 돌아온 화면은 서버에서 다시 받아 배열이 새것이어도 내용이 같을 수 있다. 내용이 바뀌었을 때만 다시 그려 보던 자리를 지킨다
@@ -169,17 +177,23 @@ export const RecordMapPins = ({ pinsPromise, kakao }: RecordMapPinsProps): React
     <>
       {/* 지도의 핀은 묶이면 숨겨지고 스크린 리더로 찾기 어려워, 같은 자리를 목록으로도 둔다 */}
       <ul aria-label="지도에 있는 사진" className="sr-only">
-        {result.spots.map(({ key, place, photoIds }) => (
-          <li key={key}>
-            <button type="button" onClick={() => setOpened((current) => toOpenedSpot(current, key, thumbsRef.current))}>
-              {place} 사진 {photoIds.length}장
+        {result.spots.map((spot) => (
+          <li key={spot.key}>
+            <button type="button" onClick={() => setOpened((current) => toOpenedSpots(current, [spot], thumbsRef.current))}>
+              {toPhotoSpotLabel(spot)}
             </button>
           </li>
         ))}
       </ul>
 
-      {openSpot && opened && (
-        <MapPhotoStrip key={openSpot.key} spot={openSpot} initialPhotos={opened.initialPhotos} onClose={() => setOpened(undefined)} />
+      {opened && openSpots.length > 0 && (
+        <MapPhotoStrip
+          // 다시 받은 핀 목록에서 연 핀 일부가 사라져도 보던 줄(받은 사진, 넘긴 자리)을 지킨다. 줄은 연 때의 핀으로 끝까지 보여 준다
+          key={opened.keys.join()}
+          spots={openSpots}
+          initialPhotos={opened.initialPhotos}
+          onClose={() => setOpened(undefined)}
+        />
       )}
     </>
   );

@@ -74,49 +74,22 @@ describe("buildGroupRoute", () => {
     expect(route?.lines).toEqual([{ date: "2026-11-08", path: [SEONGSU, SEOUL_FOREST, TTUKSEOM] }]);
   });
 
-  it("50m 안의 모음이 이어지면 점 하나로 합치고, 다른 곳에 들렀다 돌아오면 새 점으로 센다", () => {
-    // Arrange
-    const rows = [
-      ...createGroupRows({ groupId: "g1", photoIds: ["a1"], firstSortOrder: 0 }),
-      ...createGroupRows({ groupId: "g2", photoIds: ["b1", "b2"], firstSortOrder: 1, location: NEARBY }),
-      ...createGroupRows({ groupId: "g3", photoIds: ["c1"], firstSortOrder: 3, location: TTUKSEOM }),
-      ...createGroupRows({ groupId: "g4", photoIds: ["d1"], firstSortOrder: 4 }),
-    ];
-
-    // Act
-    const route = buildGroupRoute(rows);
-
-    // Assert: 합친 점은 앞 모음의 좌표와 이름을 쓴다
-    expect(getPointIds(route)).toEqual([["a1", "b1", "b2"], ["c1"], ["d1"]]);
-    expect(route?.points[0]).toMatchObject(SEONGSU);
-  });
-
-  // 지도에서는 따로 보이는 옆 가게가 동선에서는 앞 가게 이름의 점 하나로 나왔다(#544)
-  it("50m 안이어도 점에 처음 들어온 장소 이름과 다른 이름의 모음은 새 점으로 두고, 이름 없는 모음은 합친다", () => {
-    // Arrange: 카페 → 이름 없는 모음 → 약 33m 떨어진 빵집 → 띄어쓰기만 다른 빵집
+  // 사진을 따로 올렸으면 같은 자리여도 따로 센다(#548 사용자 결정)
+  it("같은 자리의 모음이 이어져도 모음마다 점을 따로 둔다", () => {
+    // Arrange: 같은 좌표·같은 이름의 두 모음 → 약 33m 옆 → 다른 곳
     const rows = [
       ...createGroupRows({ groupId: "g1", photoIds: ["a1"], firstSortOrder: 0, placeName: "골목 끝 카페" }),
-      ...createGroupRows({ groupId: "g2", photoIds: ["b1"], firstSortOrder: 1 }),
-      ...createGroupRows({ groupId: "g3", photoIds: ["c1"], firstSortOrder: 2, location: NEARBY, placeName: "옆집 베이커리" }),
-      ...createGroupRows({ groupId: "g4", photoIds: ["d1"], firstSortOrder: 3, location: NEARBY, placeName: "옆집베이커리" }),
+      ...createGroupRows({ groupId: "g2", photoIds: ["b1", "b2"], firstSortOrder: 1, placeName: "골목 끝 카페" }),
+      ...createGroupRows({ groupId: "g3", photoIds: ["c1"], firstSortOrder: 3, location: NEARBY }),
+      ...createGroupRows({ groupId: "g4", photoIds: ["d1"], firstSortOrder: 4, location: TTUKSEOM }),
     ];
 
     // Act
     const route = buildGroupRoute(rows);
 
     // Assert
-    expect(getPointIds(route)).toEqual([["a1", "b1"], ["c1", "d1"]]);
-    expect(route?.points.map(({ place }) => place)).toEqual(["골목 끝 카페", "옆집 베이커리"]);
-  });
-
-  // 같은 건물의 두 가게는 점이 겹쳐 따로 둬도 구분되지 않는다
-  it("5m 안의 모음은 장소 이름이 달라도 점 하나로 합친다", () => {
-    const rows = [
-      ...createGroupRows({ groupId: "g1", photoIds: ["a1"], firstSortOrder: 0, placeName: "골목 끝 카페" }),
-      ...createGroupRows({ groupId: "g2", photoIds: ["b1"], firstSortOrder: 1, placeName: "옆집 베이커리" }),
-      ...createGroupRows({ groupId: "g3", photoIds: ["c1"], firstSortOrder: 2, location: TTUKSEOM }),
-    ];
-    expect(getPointIds(buildGroupRoute(rows))).toEqual([["a1", "b1"], ["c1"]]);
+    expect(getPointIds(route)).toEqual([["a1"], ["b1", "b2"], ["c1"], ["d1"]]);
+    expect(route?.points.map(({ number }) => number)).toEqual([1, 2, 3, 4]);
   });
 
   it("모든 모음의 첫 사진에 찍은 시각이 있으면 그 한국 날짜로 줄을 나누고, 다음 날 줄은 전날 마지막 점에서 시작하며 번호는 이어 센다", () => {
@@ -173,33 +146,14 @@ describe("buildGroupRoute", () => {
     expect(route?.lines).toEqual([{ date: undefined, path: [SEONGSU, SEOUL_FOREST, TTUKSEOM] }]);
   });
 
-  it("날이 바뀌면 같은 자리의 모음이어도 점을 합치지 않는다", () => {
-    // Arrange
-    const rows = [
-      ...createGroupRows({ groupId: "g1", photoIds: ["a1"], firstSortOrder: 0, takenAts: ["2026-11-08T13:00:00+00:00"] }),
-      ...createGroupRows({ groupId: "g2", photoIds: ["b1"], firstSortOrder: 1, takenAts: ["2026-11-09T00:00:00+00:00"] }),
-    ];
-
-    // Act
-    const route = buildGroupRoute(rows);
-
-    // Assert
-    expect(getPointIds(route)).toEqual([["a1"], ["b1"]]);
-    expect(route?.lines.map(({ date }) => date)).toEqual(["2026-11-08", "2026-11-09"]);
-  });
-
   it("이을 점이 둘 미만이면 동선을 만들지 않는다", () => {
     // Arrange
     const oneGroup = createGroupRows({ groupId: "g1", photoIds: ["a1", "a2"], firstSortOrder: 0 });
-    const sameSpot = [
-      ...createGroupRows({ groupId: "g1", photoIds: ["a1"], firstSortOrder: 0 }),
-      ...createGroupRows({ groupId: "g2", photoIds: ["b1"], firstSortOrder: 1, location: NEARBY }),
-    ];
 
     // Act
-    const routes = [buildGroupRoute(oneGroup), buildGroupRoute(sameSpot), buildGroupRoute([])];
+    const routes = [buildGroupRoute(oneGroup), buildGroupRoute([])];
 
     // Assert
-    expect(routes).toEqual([undefined, undefined, undefined]);
+    expect(routes).toEqual([undefined, undefined]);
   });
 });

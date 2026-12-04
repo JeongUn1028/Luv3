@@ -37,8 +37,8 @@ const openMap = async (page: Page): Promise<void> => {
   await openScreen(page, RECORDS_MAP_PATH, page.getByRole("heading", { name: "지도" }));
 };
 
-/** 지도 위 사진 핀. 이름은 "<장소> 사진 N장"이다. 같은 이름의 스크린 리더용 목록 버튼은 글자로 이름을 가져 aria-label로만 고른다 */
-const getPhotoPin = (page: Page, place: string, count: number): Locator => page.getByLabel(`${place} 사진 ${count}장`, { exact: true });
+/** 지도 위 사진 핀. 이름은 "<장소> 사진 N장 · <기록 날짜>"다. 같은 이름의 스크린 리더용 목록 버튼은 글자로 이름을 가져 aria-label로만 고른다 */
+const getPhotoPin = (page: Page, place: string, count: number): Locator => page.locator(`[aria-label^="${place} 사진 ${count.toString()}장 · "]`);
 
 /**
  * 사진 핀 안에 보이는 장수 글자가 어디 있는지 돌려준다. 사진을 받기 전에는 핀 가운데("center"),
@@ -70,12 +70,12 @@ const recordMapPhotoRequests = (page: Page): string[][] => {
 };
 
 test.describe("지도 사진 핀", () => {
-  test("20m 안 사진을 한 사진 핀으로 묶어 장수를 붙인다", async ({ page }) => {
-    // Arrange
+  test("한 모음의 사진은 한 사진 핀으로 모아 장수를 붙인다", async ({ page }) => {
+    // Arrange: 위치를 주지 않고 더한 사진은 첫 모음에 들어간다
     const place = `E2E 사진 핀 ${randomUUID()}`;
     const location = createUniqueLocation();
     const record = await createPhotoLocatedRecord({ title: "E2E 사진 핀 기록", place, location });
-    await addRecordPhoto(record.id, { sortOrder: 1, location: { place: "옆자리", ...northOf(location, 15) } });
+    await addRecordPhoto(record.id, { sortOrder: 1 });
     await fakeMapSdk(page, { viewBox: toViewBoxAround(location) });
 
     try {
@@ -93,10 +93,31 @@ test.describe("지도 사진 핀", () => {
     }
   });
 
-  // 붙어 있는 가게 두 곳이 끝까지 확대해도 한 핀이었다(#544)
-  test("모음에 붙인 장소 이름이 다르면 20m 안이어도 사진 핀을 따로 둔다", async ({ page }) => {
-    // Arrange: 기록을 만들 때 붙은 시드 모음을 지우고, 8m 떨어진 이름 다른 두 모음을 둔다(5m 안은 이름과 상관없이 합치고, 화면 안 범위는 약 11m다)
-    // 장소 이름은 30자까지라 uuid 앞부분만 붙인다
+  // 사진을 따로 올렸으면 위치·이름이 같아도 따로 둔다(#548)
+  test("같은 기록에서 같은 자리·같은 이름의 두 모음은 사진 핀을 따로 둔다", async ({ page }) => {
+    // Arrange: 기록을 만들 때 붙은 시드 모음을 지우고, 같은 좌표·같은 이름의 두 모음을 둔다
+    const cafe = `E2E 같은 카페 ${randomUUID().slice(0, 8)}`;
+    const location = createUniqueLocation();
+    const id = randomUUID();
+    const remove = await createDisposableRecord({ id, title: "E2E 같은 자리 두 모음 기록" });
+    try {
+      await addRecordPhoto(id, { sortOrder: 1, groupPlaceName: cafe, location: { place: "성동구 성수1가1동", ...location } });
+      await addRecordPhoto(id, { sortOrder: 2, groupPlaceName: cafe, location: { place: "성동구 성수1가1동", ...location } });
+      await deleteFirstPhotoGroup(id);
+      await fakeMapSdk(page, { viewBox: toViewBoxAround(location) });
+
+      // Act
+      await openMap(page);
+
+      // Assert
+      await expect(getPhotoPin(page, cafe, 1)).toHaveCount(2);
+    } finally {
+      await remove();
+    }
+  });
+
+  test("화면에서 떨어져 보이는 핀은 눌러도 그 핀의 사진만 보여 준다", async ({ page }) => {
+    // Arrange: 8m 떨어진 두 모음(가짜 지도에서 약 160px, 핀 지름 52px보다 멀다)
     const suffix = randomUUID().slice(0, 8);
     const cafe = `E2E 카페 ${suffix}`;
     const bakery = `E2E 베이커리 ${suffix}`;
@@ -108,26 +129,28 @@ test.describe("지도 사진 핀", () => {
       await addRecordPhoto(id, { sortOrder: 2, groupPlaceName: bakery, location: { place: "성동구 성수1가1동", ...northOf(location, 8) } });
       await deleteFirstPhotoGroup(id);
       await fakeMapSdk(page, { viewBox: toViewBoxAround(location) });
-
-      // Act
       await openMap(page);
 
+      // Act
+      await pressPhotoPin(getPhotoPin(page, cafe, 1));
+
       // Assert
-      await expect(getPhotoPin(page, cafe, 1)).toBeAttached();
-      await expect(getPhotoPin(page, bakery, 1)).toBeAttached();
+      const strip = getStrip(page, cafe);
+      await expect(strip.getByRole("link")).toHaveCount(1);
+      await expect(strip.getByText("사진 1장", { exact: true })).toBeVisible();
     } finally {
       await remove();
     }
   });
 
   test("2장 자리와 1장 자리가 한 묶음이 되면 묶음 숫자는 사진 수 합 3이고, 확대해 묶음이 풀리면 2장 핀이 보인다", async ({ page }) => {
-    // Arrange: 20m보다 멀어 핀은 둘이지만 화면 안에서는 한 묶음이 되는 두 자리
+    // Arrange: 100m 떨어져 핀은 둘이지만 화면 안에서는 한 묶음이 되는 두 자리
     const twoPhotoPlace = `E2E 묶음 2장 ${randomUUID()}`;
     const onePhotoPlace = `E2E 묶음 1장 ${randomUUID()}`;
     const location = createUniqueLocation();
     const farLocation = northOf(location, 100);
     const twoPhotoRecord = await createPhotoLocatedRecord({ title: "E2E 묶음 2장 기록", place: twoPhotoPlace, location });
-    await addRecordPhoto(twoPhotoRecord.id, { sortOrder: 1, location: { place: twoPhotoPlace, ...location } });
+    await addRecordPhoto(twoPhotoRecord.id, { sortOrder: 1 });
     const onePhotoRecord = await createPhotoLocatedRecord({ title: "E2E 묶음 1장 기록", place: onePhotoPlace, location: farLocation });
     const bothViewBox = { ...toViewBoxAround(location), maxLat: farLocation.lat + 0.0001 };
     await fakeMapSdk(page, { viewBox: bothViewBox, isClusteringInView: true });
@@ -198,7 +221,7 @@ test.describe("지도 사진 핀", () => {
     const place = `E2E 못 받은 핀 ${randomUUID()}`;
     const location = createUniqueLocation();
     const record = await createPhotoLocatedRecord({ title: "E2E 못 받은 핀 기록", place, location });
-    await addRecordPhoto(record.id, { sortOrder: 1, location: { place, ...location } });
+    await addRecordPhoto(record.id, { sortOrder: 1 });
     const missingThumbUrl = "/e2e-missing-thumb.jpg";
     await page.route(`**${MAP_PHOTOS_PATH}?*`, async (route) => {
       const response = await route.fetch();
@@ -223,8 +246,9 @@ test.describe("지도 사진 핀", () => {
     }
   });
 
-  test("사진 핀을 누르면 아래 칸에 그 자리 사진을 최근 기록부터 보여 주고, 사진을 누르면 그 사진이 펼쳐진 기록 상세로 간다", async ({ page }) => {
-    // Arrange
+  // 같은 곳의 모음 핀은 끝까지 당겨도 겹쳐 아래 핀을 누를 수 없다(#548)
+  test("겹친 모음 핀을 누르면 겹친 핀들의 사진을 최근 기록부터 모음별 띠와 함께 보여 주고, 사진을 누르면 그 사진이 펼쳐진 기록 상세로 간다", async ({ page }) => {
+    // Arrange: 같은 자리의 예전 기록 모음 하나와 최근 기록 모음 둘(위치를 주어 더한 사진은 새 모음이다)
     const place = `E2E 사진 줄 ${randomUUID()}`;
     const location = createUniqueLocation();
     const older = await createPhotoLocatedRecord({ title: "E2E 예전 데이트", place, location, date: "2026-01-02" });
@@ -234,19 +258,21 @@ test.describe("지도 사진 핀", () => {
 
     try {
       await openMap(page);
+      const pins = getPhotoPin(page, place, 1);
+      await expect(pins).toHaveCount(3);
 
-      // Act
-      await pressPhotoPin(getPhotoPin(page, place, 3));
+      // Act: 맨 아래(마지막) 핀을 눌러도
+      await pressPhotoPin(pins.last());
 
       // Assert
       const strip = getStrip(page, place);
-      await expect(strip.getByText("사진 3장")).toBeVisible();
+      await expect(strip.getByText("모음 3개 · 사진 3장")).toBeVisible();
       const links = strip.getByRole("link");
       await expect(links).toHaveCount(3);
       await expect(links.nth(0)).toContainText("E2E 최근 데이트");
       await expect(links.nth(1)).toContainText("2026.11.10 · 오후 2:03");
       await expect(links.nth(2)).toContainText("E2E 예전 데이트");
-      await expect(links.nth(2)).toContainText("2026.01.02");
+      await expect(strip.getByRole("list", { name: `${place} · 2026.01.02` }).getByRole("link")).toContainText("E2E 예전 데이트");
 
       // Act
       await links.nth(1).click();
@@ -265,7 +291,7 @@ test.describe("지도 사진 핀", () => {
     const place = `E2E 다시 열기 ${randomUUID()}`;
     const location = createUniqueLocation();
     const record = await createPhotoLocatedRecord({ title: "E2E 다시 연 기록", place, location });
-    await addRecordPhoto(record.id, { sortOrder: 1, location: { place, ...location } });
+    await addRecordPhoto(record.id, { sortOrder: 1 });
     await fakeMapSdk(page, { viewBox: toViewBoxAround(location) });
     const carousel = page.getByRole("region", { name: "사진" });
 
@@ -296,7 +322,7 @@ test.describe("지도 사진 핀", () => {
     const place = `E2E 되돌아오기 ${randomUUID()}`;
     const location = createUniqueLocation();
     const record = await createPhotoLocatedRecord({ title: "E2E 되돌아온 기록", place, location });
-    await addRecordPhoto(record.id, { sortOrder: 1, location: { place, ...location } });
+    await addRecordPhoto(record.id, { sortOrder: 1 });
     await fakeMapSdk(page, { viewBox: toViewBoxAround(location) });
     const carousel = page.getByRole("region", { name: "사진" });
 
@@ -325,7 +351,7 @@ test.describe("지도 사진 핀", () => {
     const place = `E2E 바로 보기 ${randomUUID()}`;
     const location = createUniqueLocation();
     const record = await createPhotoLocatedRecord({ title: "E2E 바로 보기 기록", place, location, date: "2026-03-04" });
-    await addRecordPhoto(record.id, { sortOrder: 1, location: { place, ...location } });
+    await addRecordPhoto(record.id, { sortOrder: 1 });
     let isHolding = false;
     const release = Promise.withResolvers<void>();
     await page.route(`**${MAP_PHOTOS_PATH}?*`, async (route) => {
@@ -433,7 +459,7 @@ test.describe("지도 사진 핀", () => {
   });
 
   test("사진이 많은 자리는 사진 줄을 옆으로 넘겨 끝에 가까워지면 이어 받는다", async ({ page }) => {
-    // Arrange
+    // Arrange: 첫 모음(1장)과 같은 자리의 13장 모음. 겹친 핀이라 함께 열려 14장을 이어 받는다
     const place = `E2E 이어 받기 ${randomUUID()}`;
     const location = createUniqueLocation();
     const record = await createPhotoLocatedRecord({ title: "E2E 사진 많은 기록", place, location });
@@ -443,10 +469,10 @@ test.describe("지도 사진 핀", () => {
 
     try {
       await openMap(page);
-      await expect(getPhotoPin(page, place, 14).locator("img")).toHaveAttribute("src", /.+/);
+      await expect(getPhotoPin(page, place, 13).locator("img")).toHaveAttribute("src", /.+/);
 
       // Act
-      await pressPhotoPin(getPhotoPin(page, place, 14));
+      await pressPhotoPin(getPhotoPin(page, place, 13));
       const links = getStrip(page, place).getByRole("link");
       await expect(links).toHaveCount(12);
       await links.last().scrollIntoViewIfNeeded();
@@ -489,7 +515,7 @@ test.describe("지도 사진 핀", () => {
     const place = `E2E 만료 주소 ${randomUUID()}`;
     const location = createUniqueLocation();
     const record = await createPhotoLocatedRecord({ title: "E2E 만료 주소 기록", place, location });
-    const secondPhotoId = await addRecordPhoto(record.id, { sortOrder: 1, location: { place, ...location } });
+    const secondPhotoId = await addRecordPhoto(record.id, { sortOrder: 1 });
     let isExpiredSent = false;
     await page.route(`**${MAP_PHOTOS_PATH}?*`, async (route) => {
       const ids = new URL(route.request().url()).searchParams.get("ids")?.split(",") ?? [];

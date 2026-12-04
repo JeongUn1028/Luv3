@@ -30,6 +30,7 @@ describe("compareNewestFirst", () => {
 const createPhotoRow = (overrides: Partial<MapPhotoRow> = {}): MapPhotoRow => ({
   id: "p1",
   date_id: "1",
+  group_id: "g1",
   sort_order: 0,
   place: "성동구 성수1가1동",
   place_lat: 37.5444,
@@ -52,6 +53,12 @@ describe("toPhotoSpotsSignature", () => {
 
   it("핀의 이름이 바뀌면 달라진다", () => {
     expect(toPhotoSpotsSignature(withPhotos([createPhotoRow()]))).not.toBe(toPhotoSpotsSignature(withPhotos([createPhotoRow({ place: "새 이름" })])));
+  });
+
+  // 겹친 핀을 함께 연 사진 줄의 모음 띠에 기록 날짜가 나온다(#548)
+  it("기록 날짜가 바뀌면 달라진다", () => {
+    const moved = createPhotoRow({ record: { date: "2026-11-02", created_at: "2026-11-01T10:00:00+00:00" } });
+    expect(toPhotoSpotsSignature(withPhotos([createPhotoRow()]))).not.toBe(toPhotoSpotsSignature(withPhotos([moved])));
   });
 
   it("사진 핀에 사진이 더해지면 달라진다", () => {

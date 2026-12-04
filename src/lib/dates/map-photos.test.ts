@@ -150,7 +150,7 @@ describe("toInitialStripPhotos", () => {
     const cached = new Map([["p1", createCached("p1", 60)]]);
 
     // Act
-    const photos = toInitialStripPhotos({ coverId: "p1", cached, now: NOW });
+    const photos = toInitialStripPhotos({ spots: [{ key: "p1", photoIds: ["p1", "p2"] }], cached, now: NOW });
 
     // Assert
     expect(photos).toEqual([createCached("p1", 60)]);
@@ -158,8 +158,27 @@ describe("toInitialStripPhotos", () => {
 
   it("받아 둔 적이 없거나 주소 만료가 5분 안으로 남았으면 비워 둔다", () => {
     const cached = new Map([["p1", createCached("p1", 4)]]);
-    expect(toInitialStripPhotos({ coverId: "p1", cached, now: NOW })).toEqual([]);
-    expect(toInitialStripPhotos({ coverId: "p2", cached, now: NOW })).toEqual([]);
+    expect(toInitialStripPhotos({ spots: [{ key: "p1", photoIds: ["p1"] }], cached, now: NOW })).toEqual([]);
+    expect(toInitialStripPhotos({ spots: [{ key: "p2", photoIds: ["p2"] }], cached, now: NOW })).toEqual([]);
+  });
+
+  // 첫 묶음을 받으면 먼저 보인 사진이 그 묶음으로 바뀌어, 뒤 묶음의 대표 사진은 사라졌다가 나중에 다시 나온다
+  it("겹친 핀을 함께 열면 첫 묶음 안에 드는 핀의 대표 사진만 핀 순서대로 돌려준다", () => {
+    // Arrange: 첫 핀이 사진 11장이라 둘째 핀(p12)은 첫 묶음(12장)의 끝, 셋째 핀(p13)은 첫 묶음 밖이고, 넷째 핀은 받아 둔 적이 없다
+    const firstPhotoIds = Array.from({ length: 11 }, (_, index) => `p${(index + 1).toString()}`);
+    const cached = new Map(["p1", "p12", "p13"].map((id) => [id, createCached(id, 60)]));
+    const spots = [
+      { key: "p1", photoIds: firstPhotoIds },
+      { key: "p12", photoIds: ["p12"] },
+      { key: "p13", photoIds: ["p13"] },
+      { key: "p14", photoIds: ["p14"] },
+    ];
+
+    // Act
+    const photos = toInitialStripPhotos({ spots, cached, now: NOW });
+
+    // Assert
+    expect(photos.map(({ id }) => id)).toEqual(["p1", "p12"]);
   });
 });
 

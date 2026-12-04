@@ -17,9 +17,13 @@ interface FakeSdkOptions {
   isClusteringInView?: boolean;
 }
 
+/** 가짜 화면 좌표의 축척. 위도 1도(약 111km)가 이만큼의 px라 1m가 약 20px다(가장 가까이 당긴 실제 지도와 비슷하다) */
+const PIXELS_PER_DEGREE = 2_200_000;
+
 /**
  * 실제 카카오를 부르지 않게 지도 SDK를 대신하는 스크립트. 그린 핀과 지도 수를 창에 남겨 테스트가 읽고 누른다.
  * 사진 핀(CustomOverlay)은 실제처럼 지도 요소 안에 붙여 버튼을 누를 수 있다. 위치는 흉내 내지 않아 핀이 모두 왼쪽 위에 겹친다.
+ * 다만 화면 좌표(`getProjection`)는 1m가 약 20px인 고정 축척으로 계산해, 겹친 핀·동선 점을 가르는 계산은 실제처럼 거리로 갈린다(#548).
  * 선(Polyline)은 그린 좌표와 색만 남긴다(#251).
  * 묶음 기능(MarkerClusterer)은 기본으로 묶지 않고 모든 핀을 낱개로 보여 주며, 핀을 넣을 때와 `fakeMap.idle()` 때 `clustered`를 알린다.
  * `isClusteringInView`를 켜면 실제처럼 화면 안 핀을 숫자 동그라미 하나(`data-fake-cluster`)로 묶고, 글자는 실제 기본값처럼 핀 개수로 쓴 뒤
@@ -55,6 +59,7 @@ window.kakao = {
       setCenter(latLng) { this.center = latLng; window.fakeMap.centerCount += 1; }
       getCenter() { return this.center ?? new window.kakao.maps.LatLng(37.5665, 126.978); }
       getBounds() { return new LatLngBounds(); }
+      getProjection() { return { containerPointFromCoords: (latLng) => ({ x: latLng.lng * ${PIXELS_PER_DEGREE}, y: -latLng.lat * ${PIXELS_PER_DEGREE} }) }; }
       relayout() {}
     },
     Marker: class {
@@ -122,6 +127,8 @@ window.kakao = {
 export interface FakeWindow extends Window {
   fakeMap: {
     markers: { title: string }[];
+    /** 지도에 올라 있는 HTML 요소(사진 핀, 동선 번호 점) */
+    overlays: { content: HTMLElement }[];
     polylines: { path: { lat: number; lng: number }[]; strokeColor: string }[];
     mapCount: number;
     boundsCount: number;
