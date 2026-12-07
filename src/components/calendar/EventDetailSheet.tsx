@@ -69,7 +69,7 @@ export const EventDetailSheet = ({ ref, event, recordLink, onLeave }: EventDetai
                         requestScrollTarget("todo", todo.id);
                         onLeave();
                       }}
-                      className="text-accent underline underline-offset-[3px]"
+                      className="break-words whitespace-pre-line text-accent underline underline-offset-[3px]"
                     >
                       {todo.content}
                     </Link>

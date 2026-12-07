@@ -41,7 +41,7 @@ export const TodoPickItem = ({ todo, isPicked, isDisabled, onChange }: TodoPickI
             )}
           </span>
         </span>
-        <span className="min-w-0 flex-1 py-3 pr-2 text-[15px] leading-[1.5] break-words text-ink">
+        <span className="min-w-0 flex-1 py-3 pr-2 text-[15px] leading-[1.5] break-words whitespace-pre-line text-ink">
           {todo.content}
           {todo.isPending && <span className="sr-only"> (저장 중)</span>}
         </span>

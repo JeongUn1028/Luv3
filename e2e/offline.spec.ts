@@ -138,7 +138,7 @@ test.describe("인터넷이 끊기면", () => {
     // 보내 보고 "저장됐는지 확인하지 못했어요"라고 하면, 끊긴 것을 알면서도 저장됐을 수 있다고 말하게 된다(#349)
     await expect(getSaveButton(page)).toHaveAttribute("aria-disabled", "true");
     await expect(getSaveButton(page)).toHaveAccessibleDescription("연결되면 저장할 수 있어요");
-    await textbox.press("Enter");
+    // 하고 싶은 것 칸은 여러 줄 칸이라 줄 바꿈 키가 저장하지 않는다(#552). 저장은 버튼으로만 한다
     await getSaveButton(page).dispatchEvent("click");
 
     expect(requestCount).toBe(0);

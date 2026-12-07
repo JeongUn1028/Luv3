@@ -96,7 +96,7 @@ export const EventTodoField = ({ linkedTodos, options, isDisabled: isBusy, isLoc
         <ul aria-label="이을 하고 싶은 것" className={PICKER_LIST_CLASS_NAME}>
           {options.map((todo) => (
             <li key={todo.id}>
-              <button type="button" onClick={() => handlePick(todo)} className={`${PICKER_ROW_CLASS_NAME} min-h-[52px] items-center text-[15px] break-words text-ink`}>
+              <button type="button" onClick={() => handlePick(todo)} className={`${PICKER_ROW_CLASS_NAME} min-h-[52px] items-center text-[15px] break-words whitespace-pre-line text-ink`}>
                 {todo.content}
               </button>
             </li>

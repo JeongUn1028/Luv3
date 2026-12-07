@@ -159,22 +159,38 @@ export const TextField = ({
   </FormField>
 );
 
-type TextAreaFieldProps = FieldFrameProps & ControlProps<"textarea">;
+type TextAreaFieldProps = FieldFrameProps &
+  ControlProps<"textarea"> & {
+    /** 칸 높이를 글에 맞춘다. 한 줄 칸 높이에서 시작해 줄이 늘면 함께 늘어나, 칸 안에서 스크롤해야 보이는 줄이 없다 */
+    shouldFitContent?: boolean;
+  };
 
 /**
- * 여러 줄 글자 칸. 묶음의 남은 높이를 채우므로 묶음에 `grow`를 주면 칸이 늘어난다.
+ * 여러 줄 글자 칸. 기본은 묶음의 남은 높이를 채우므로 묶음에 `grow`를 주면 칸이 늘어난다. `shouldFitContent`면 글에 맞춰 늘어난다.
  *
  * @example <TextAreaField id="memo" label="메모" hint="선택" rows={4} value={memo} className="grow" onChange={setMemo} />
  */
-export const TextAreaField = ({ id, label, hint, aside, error, className, describedBy, onChange, ...textareaProps }: TextAreaFieldProps): ReactElement => (
-  <FormField id={id} label={label} hint={hint} aside={aside} error={error} className={className}>
+export const TextAreaField = ({
+  id,
+  label,
+  hint,
+  aside,
+  error,
+  shouldAnnounceError,
+  className,
+  describedBy,
+  shouldFitContent = false,
+  onChange,
+  ...textareaProps
+}: TextAreaFieldProps): ReactElement => (
+  <FormField id={id} label={label} hint={hint} aside={aside} error={error} shouldAnnounceError={shouldAnnounceError} className={className}>
     <textarea
       {...textareaProps}
       id={id}
       aria-invalid={Boolean(error)}
       aria-describedby={toDescribedBy(id, error, describedBy)}
       onChange={(event) => onChange(event.target.value)}
-      className={`${fieldControlClassName} h-auto grow resize-y py-3 leading-[1.5]`}
+      className={`${fieldControlClassName} h-auto py-3 leading-[1.5] ${shouldFitContent ? "field-sizing-content min-h-[51px] resize-none" : "grow resize-y"}`}
     />
   </FormField>
 );

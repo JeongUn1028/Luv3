@@ -3,13 +3,13 @@
 import { useState, type ReactElement, type SubmitEvent } from "react";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { FormFooter } from "@/components/FormFooter";
-import { TextField } from "@/components/FormField";
+import { TextAreaField } from "@/components/FormField";
 import { DELETING_KEYS } from "@/lib/deleting";
 import { PageShell } from "@/components/PageShell";
 import { ReloadLatestButton } from "@/components/ReloadLatestButton";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { showInvalidFields } from "@/lib/focus-invalid-field";
-import { clearError } from "@/lib/form";
+import { clearError, countChars } from "@/lib/form";
 import { forgetScrollPosition } from "@/lib/navigation/scroll-memory";
 import { useLeavableSave, type FailedSave } from "@/lib/navigation/use-leavable-save";
 import { requestPartnerPush } from "@/lib/push/request-partner-push";
@@ -154,13 +154,22 @@ export const TodoForm = ({ initialContent, todoId, initialRevision, schedule }: 
       }
     >
       <form onSubmit={handleSubmit} noValidate className="mt-3 flex flex-col gap-4">
-        <TextField
+        {/* 긴 내용이 잘리지 않게 글에 맞춰 늘어나는 여러 줄 칸이다. 줄 바꿈 키는 저장하지 않고 줄을 바꾼다(#552) */}
+        <TextAreaField
           id="todo-content"
           label="하고 싶은 것"
+          aside={
+            <span id="todo-content-count" className="font-display text-[12px] tracking-[1px] text-ink-sub">
+              {countChars(content.trim())}/{TODO_CONTENT_MAX_LENGTH}
+            </span>
+          }
+          // 칸 하나 폼은 칸 오류가 유일한 안내라, 오류가 있으면 오류 문구만 읽게 글자 수는 빼고 가리킨다(#559). 오류 문구가 빈 칸·글자 수 넘침을 이미 알린다
+          describedBy={errors.content ? undefined : "todo-content-count"}
+          shouldFitContent
           value={content}
           placeholder="둘이 함께 하고 싶은 것"
+          // 넘쳐도 지우지 않고 저장할 때 알리도록 제한의 두 배까지 받는다
           maxLength={TODO_CONTENT_MAX_LENGTH * 2}
-          enterKeyHint="done"
           disabled={isSaving}
           error={errors.content}
           shouldAnnounceError

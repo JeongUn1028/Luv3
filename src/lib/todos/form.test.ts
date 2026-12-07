@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateTodoContent } from "./form";
+import { toOneLineTodoContent, validateTodoContent } from "./form";
 
 describe("validateTodoContent", () => {
   it("앞뒤 공백을 빼고 내용이 있으면 에러가 없다", () => {
@@ -17,5 +17,29 @@ describe("validateTodoContent", () => {
 
   it("이모지는 DB처럼 한 글자로 센다", () => {
     expect(validateTodoContent("😀".repeat(100))).toBeUndefined();
+  });
+});
+
+describe("toOneLineTodoContent", () => {
+  it("줄 바꿈이 있으면 띄어쓰기 하나로 바꾸고 줄 앞뒤 공백도 함께 줄인다", () => {
+    // Arrange
+    const content = "제주 여행\n  해안도로 자전거  \n\n우도";
+
+    // Act
+    const oneLine = toOneLineTodoContent(content);
+
+    // Assert
+    expect(oneLine).toBe("제주 여행 해안도로 자전거 우도");
+  });
+
+  it("줄 바꿈이 없으면 그대로 돌려준다", () => {
+    // Arrange
+    const content = "벚꽃  보기";
+
+    // Act
+    const oneLine = toOneLineTodoContent(content);
+
+    // Assert
+    expect(oneLine).toBe("벚꽃  보기");
   });
 });
