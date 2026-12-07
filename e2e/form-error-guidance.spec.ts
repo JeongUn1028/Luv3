@@ -164,6 +164,48 @@ test.describe("저장할 때 입력 오류가 있으면", () => {
   });
 });
 
+// 로그인 폼은 칸이 둘이라 칸 여러 개 폼처럼 칸 오류와 폼 안내를 함께 보여 준다. 브라우저 말풍선은 쓰지 않는다(#555)
+test.describe("로그인을 빈칸으로 누르면", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("서버에 보내지 않고 칸 아래 앱 문구와 안내를 보여 주며 첫 빈칸으로 초점을 옮기고, 모두 채우면 안내를 지운다", async ({ page }) => {
+    // Arrange
+    const emailField = page.getByLabel("이메일");
+    const passwordField = page.getByLabel("비밀번호");
+    const loginAlert = page.locator("main").getByRole("alert").locator("visible=true");
+    let signInRequestCount = 0;
+    await page.route("**/auth/v1/token*", (route) => {
+      signInRequestCount += 1;
+      return route.fallback();
+    });
+    await openScreen(page, "/login", emailField);
+
+    // Act
+    await page.getByRole("button", { name: "로그인" }).tap();
+
+    // Assert
+    await expect(emailField).toBeFocused();
+    await expect(emailField).toHaveAccessibleDescription("이메일을 적어 주세요.");
+    await expect(passwordField).toHaveAccessibleDescription("비밀번호를 적어 주세요.");
+    await expect(loginAlert).toHaveText(FIX_FIELDS_NOTICE);
+    expect(signInRequestCount).toBe(0);
+
+    // Act: 이메일만 채운다
+    await emailField.fill("name@example.com");
+
+    // Assert: 고친 칸의 오류만 지우고, 비밀번호 오류가 남아 안내도 남는다
+    await expect(emailField).not.toHaveAccessibleDescription("이메일을 적어 주세요.");
+    await expect(loginAlert).toHaveText(FIX_FIELDS_NOTICE);
+
+    // Act
+    await passwordField.fill("비밀번호");
+
+    // Assert
+    await expect(passwordField).not.toHaveAccessibleDescription("비밀번호를 적어 주세요.");
+    await expect(loginAlert).toBeHidden();
+  });
+});
+
 test.describe("지난 실패 문구는 다른 화면에 다녀오면 지운다", () => {
   test("하고 싶은 것 목록의 저장 실패", async ({ page }) => {
     // Arrange: 저장 요청만 실패시켜 함께 쓰는 항목은 바뀌지 않는다
