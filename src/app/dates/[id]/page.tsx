@@ -80,14 +80,13 @@ const RecordDetail = async ({ params, searchParams }: Pick<PageProps<"/dates/[id
         actions={
           <>
             {record.eventHref && (
-              // 일정에서 남긴 기록은 그 일정으로 돌아갈 수 있다(#227)
+              // 일정에서 남긴 기록은 그 일정으로 돌아갈 수 있다(#227). "일정"만으로는 무엇을 하는 버튼인지 읽히지 않아 "일정 보기"로 쓴다(#558)
               <Link
                 href={record.eventHref}
                 transitionTypes={FORWARD_TRANSITION}
-                aria-label="일정 보기"
                 className="press-icon flex h-11 items-center px-3 text-[14px] text-ink-sub hover:text-ink"
               >
-                일정
+                일정 보기
               </Link>
             )}
             <Link

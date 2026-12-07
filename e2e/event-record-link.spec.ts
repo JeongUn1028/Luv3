@@ -138,7 +138,15 @@ test.describe("일정과 기록 연결", () => {
       // Act & Assert
       await page.getByRole("link", { name: "기록 보기", exact: true }).click();
       await page.waitForURL(`**/dates/${recordId}`);
-      await page.getByRole("link", { name: "일정 보기" }).locator("visible=true").click();
+      // 보이는 글자도 "일정 보기"라 무엇을 하는 버튼인지 읽히고(#558), 글자가 길어져도 머리글 버튼이 한 줄에 있다
+      const eventLink = page.getByRole("link", { name: "일정 보기" }).locator("visible=true");
+      await expect(eventLink).toHaveText("일정 보기");
+      const editLink = page.getByRole("link", { name: "고치기", exact: true }).locator("visible=true");
+      const deleteButton = page.getByRole("button", { name: "지우기", exact: true }).locator("visible=true");
+      const [eventBox, editBox, deleteBox] = await Promise.all([eventLink.boundingBox(), editLink.boundingBox(), deleteButton.boundingBox()]);
+      expect(editBox?.y).toBe(eventBox?.y);
+      expect(deleteBox?.y).toBe(eventBox?.y);
+      await eventLink.click();
       await page.waitForURL(`**/events/${eventId}/edit`);
     } finally {
       await deleteRecord();
