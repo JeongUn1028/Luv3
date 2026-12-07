@@ -11,6 +11,24 @@ import { BASE_URL, E2E_MEMBER, PHOTO_FIXTURE_PATH } from "./constants";
 const MINUTE_MS = 60_000;
 
 /**
+ * 기록 탭 그리드에서 그 기록 칸의 대표 사진. 칸 이름은 "제목, 날짜"(`aria-label`)이고, 사진은 설명을 비워 둔다(#553).
+ *
+ * @example await expect(getRecordTilePhoto(page, PHOTO_RECORD.title)).toBeVisible()
+ */
+export const getRecordTilePhoto = (page: Page, title: string): Locator =>
+  page
+    .getByRole("link", { name: new RegExp(`^${escapeRegExp(title)}, `) })
+    .locator("img")
+    .locator("visible=true");
+
+/**
+ * 글자를 정규식 안에 그대로 넣을 수 있게 특수문자를 막는다. 이름의 앞부분처럼 위치를 고정해 찾을 때 쓴다.
+ *
+ * @example new RegExp(`^${escapeRegExp(title)}, `)
+ */
+export const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
  * 홈 화면 앱으로 돌아온 것처럼 화면이 다시 보였다고 알린다(헤드리스 브라우저는 늘 보이는 상태라 알림만 보낸다).
  *
  * @example await returnToApp(page)
@@ -160,7 +178,7 @@ export const getCouplePhoto = (page: Page): Locator => page.getByRole("img", { n
 /**
  * 사진을 실제로 받아 그릴 때까지 기다린다. 깨진 사진은 `naturalWidth`가 0이다.
  *
- * @example await expectImageLoaded(page.getByRole("img", { name: title }).locator("visible=true"))
+ * @example await expectImageLoaded(getRecordTilePhoto(page, title))
  */
 export const expectImageLoaded = (image: Locator): Promise<void> =>
   expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);

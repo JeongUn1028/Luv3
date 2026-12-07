@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page, Route } from "@playwright/test";
 import { RECORDS_PATH } from "@/lib/dates/album";
-import { expectImageLoaded } from "./support/actions";
+import { expectImageLoaded, getRecordTilePhoto } from "./support/actions";
 import { createDisposableRecord } from "./support/seed";
 import { expect, test } from "./support/test";
 import { createTestName } from "./support/names";
@@ -25,7 +25,7 @@ const createPhotoRecords = async (label: string, projectName: string): Promise<{
 const findRecordId = (records: TestPhotoRecord[], route: Route): string | undefined =>
   records.find(({ id }) => route.request().url().includes(id))?.id;
 
-const getPhoto = (page: Page, title: string): Locator => page.getByRole("img", { name: title }).locator("visible=true");
+const getPhoto = (page: Page, title: string): Locator => getRecordTilePhoto(page, title);
 
 const expectAllLoaded = async (page: Page, records: TestPhotoRecord[]): Promise<void> => {
   for (const { title } of records) {
