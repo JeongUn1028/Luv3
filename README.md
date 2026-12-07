@@ -72,7 +72,7 @@ main은 이 검사들을 통과해야 머지할 수 있다(GitHub 브랜치 보�
 
 ## 버전과 릴리스
 
-지금 버전은 **1.3.0**이다(`package.json`의 `version`, [Releases](https://github.com/JeongUn1028/Luv3/releases)). 버전은 [SemVer](https://semver.org/lang/ko/)를 따르고 태그는 `v1.0.0`처럼 앞에 `v`를 붙인다. 1.0.0은 운영 중이던 `e55ff70`에 붙였다(#330). 그래서 그 커밋의 `package.json`에는 처음 값 `0.1.0`이 남아 있다.
+지금 버전은 `package.json`의 `version`과 [Releases](https://github.com/JeongUn1028/Luv3/releases)에서 본다. release-please가 README를 고치지 않아 여기에는 숫자를 적지 않는다(#561). 버전은 [SemVer](https://semver.org/lang/ko/)를 따르고 태그는 `v1.0.0`처럼 앞에 `v`를 붙인다. 1.0.0은 운영 중이던 `e55ff70`에 붙였다(#330). 그래서 그 커밋의 `package.json`에는 처음 값 `0.1.0`이 남아 있다.
 
 다음 버전은 PR마다 올리지 않고, 여러 PR을 묶어 릴리스할 때만 태그를 붙인다. 버전 계산과 태그·Release 만들기는 [release-please](https://github.com/googleapis/release-please)가 맡는다(#361, `.github/workflows/release-please.yml`, `release-please-config.json`, `.release-please-manifest.json`). PR 제목이 커밋 규칙을 따르고 squash 머지로 그대로 커밋 제목이 되므로 기계가 버전을 셀 수 있다.
 
