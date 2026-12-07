@@ -84,10 +84,21 @@ export const SettingsIcon = ({ className }: IconProps): ReactElement => (
   </LineIcon>
 );
 
-/** 알림(종) 아이콘. 홈 오른쪽 위 설정 왼쪽에 두고, 새 소식이 있으면 분홍으로 칠한다(#522) */
-export const BellIcon = ({ className }: IconProps): ReactElement => (
+interface BellIconProps extends IconProps {
+  /** 몸통만 채운다(#556) */
+  isBodyFilled?: boolean;
+}
+
+/**
+ * 알림(종) 아이콘. 홈 오른쪽 위 설정 왼쪽에 두고, 새 소식이 있으면 분홍으로 칠한다(#522).
+ * `isBodyFilled`면 몸통을 채운다(#556). `LineIcon`의 `isFilled`는 그림 전체를 채워 열린 추 곡선까지 반달로 칠하므로 쓰지 않고,
+ * 몸통 path만 채워 추는 선으로 남긴다.
+ *
+ * @example <BellIcon className="size-[22px] text-accent" isBodyFilled />
+ */
+export const BellIcon = ({ className, isBodyFilled = false }: BellIconProps): ReactElement => (
   <LineIcon className={className}>
-    <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" />
+    <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" fill={isBodyFilled ? "currentColor" : undefined} />
     <path d="M10 20.5a2.2 2.2 0 0 0 4 0" />
   </LineIcon>
 );
