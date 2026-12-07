@@ -127,7 +127,7 @@ test.describe("하고 싶은 것 탭에서 여러 개 골라 일정 잡기(#495)
 
       // Assert
       await expect(getLinkedList(page).getByRole("listitem")).toHaveText([new RegExp(kept)]);
-      await expect(getMain(page)).toContainText("고른 것 중 1개는 그사이 일정이 잡혔거나 완료·삭제돼서 뺐어요.");
+      await expect(getMain(page)).toContainText("고른 것 중 1개는 그사이 일정이 잡혔거나 완료됐거나 지워져서 뺐어요.");
     } finally {
       await deleteKept();
     }

@@ -51,6 +51,6 @@ describe("pickLinkableTodos", () => {
 
 describe("toMissingPicksNotice", () => {
   it("뺀 개수를 알린다", () => {
-    expect(toMissingPicksNotice(2)).toBe("고른 것 중 2개는 그사이 일정이 잡혔거나 완료·삭제돼서 뺐어요.");
+    expect(toMissingPicksNotice(2)).toBe("고른 것 중 2개는 그사이 일정이 잡혔거나 완료됐거나 지워져서 뺐어요.");
   });
 });

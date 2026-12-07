@@ -75,7 +75,7 @@ describe("알림 문구", () => {
     });
   });
 
-  it("할 일 알림은 추가한 사람만 알리고 할 일 화면을 열어 그 줄을 가리킨다", () => {
+  it("하고 싶은 것 알림은 추가한 사람만 알리고 하고 싶은 것 화면을 열어 그 줄을 가리킨다", () => {
     expect(toTodoPushMessage({ nickname: "진아", todoId: ID })).toEqual({
       title: "진아님이 하고 싶은 것을 추가했어요",
       body: "",

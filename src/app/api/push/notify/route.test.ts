@@ -197,7 +197,7 @@ describe("POST /api/push/notify", () => {
     );
   });
 
-  it("새 할 일이면 할 일 화면의 그 줄로 가는 알림을 보낸다", async () => {
+  it("새 하고 싶은 것이면 하고 싶은 것 화면의 그 줄로 가는 알림을 보낸다", async () => {
     // Arrange
     const calls = fakeSupabase({ rows: { todos: { id: TODO_ID } }, claim: ready({ badge: 2, subscriptions: [subscription("phone")] }) });
     const send = vi.fn<SendToSubscription>(() => Promise.resolve());

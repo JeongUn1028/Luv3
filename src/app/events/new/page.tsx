@@ -72,7 +72,7 @@ const PickedTodosForm = async ({ todoIds }: { todoIds: string[] }): Promise<Reac
   const [first] = picked;
   if (!first) {
     return (
-      <StatusScreen title="고른 것을 이을 수 없어요" description="그사이 일정이 잡혔거나 완료·삭제됐어요. 목록에서 다시 골라 주세요.">
+      <StatusScreen title="고른 것을 이을 수 없어요" description="그사이 일정이 잡혔거나 완료됐거나 지워졌어요. 목록에서 다시 골라 주세요.">
         <StatusLink href={TODOS_PATH}>목록으로</StatusLink>
       </StatusScreen>
     );
