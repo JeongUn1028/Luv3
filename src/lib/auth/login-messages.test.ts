@@ -5,6 +5,7 @@ import {
   TOO_MANY_REQUESTS_MESSAGE,
   getLoginErrorMessage,
   getSignInErrorMessage,
+  validateSignIn,
 } from "./login-messages";
 
 describe("getLoginErrorMessage", () => {
@@ -42,5 +43,40 @@ describe("getSignInErrorMessage", () => {
     expect(getSignInErrorMessage({ status: 500 })).toBe(SIGN_IN_UNAVAILABLE_MESSAGE);
     expect(getSignInErrorMessage({ status: 0 })).toBe(SIGN_IN_UNAVAILABLE_MESSAGE);
     expect(getSignInErrorMessage({})).toBe(SIGN_IN_UNAVAILABLE_MESSAGE);
+  });
+});
+
+describe("validateSignIn", () => {
+  it("두 칸이 모두 비어 있으면 칸마다 적어 달라고 한다", () => {
+    // Arrange
+    const fields = { email: "", password: "" };
+
+    // Act
+    const errors = validateSignIn(fields);
+
+    // Assert
+    expect(errors).toEqual({ email: "이메일을 적어 주세요.", password: "비밀번호를 적어 주세요." });
+  });
+
+  it("이메일이 공백뿐이면 이메일을 적어 달라고 한다", () => {
+    // Arrange
+    const fields = { email: "   ", password: "비밀번호" };
+
+    // Act
+    const errors = validateSignIn(fields);
+
+    // Assert
+    expect(errors).toEqual({ email: "이메일을 적어 주세요." });
+  });
+
+  it("비밀번호가 공백뿐이면 공백도 비밀번호로 보고 그대로 보낸다", () => {
+    // Arrange
+    const fields = { email: "name@example.com", password: "   " };
+
+    // Act
+    const errors = validateSignIn(fields);
+
+    // Assert
+    expect(errors).toEqual({});
   });
 });

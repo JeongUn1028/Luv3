@@ -6,7 +6,9 @@ import { TextField } from "@/components/FormField";
 import { forgetAllPhotoUrls } from "@/components/RememberedPhoto";
 import { loadClient } from "@/lib/supabase/load-client";
 import { getSafeNextPath } from "@/lib/auth/paths";
-import { getLoginErrorMessage, getSignInErrorMessage, SIGN_IN_UNAVAILABLE_MESSAGE } from "@/lib/auth/login-messages";
+import { getLoginErrorMessage, getSignInErrorMessage, SIGN_IN_UNAVAILABLE_MESSAGE, validateSignIn, type SignInErrors } from "@/lib/auth/login-messages";
+import { showInvalidFields } from "@/lib/focus-invalid-field";
+import { clearError, isResolvedFieldNotice } from "@/lib/form";
 import { adoptThisDevicePushSubscriptionLater } from "@/lib/push/adopt-later";
 
 /**
@@ -40,9 +42,14 @@ const PasswordLoginForm = ({ nextPath, initialMessage }: PasswordLoginFormProps)
   const [password, setPassword] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [message, setMessage] = useState(initialMessage);
+  const [errors, setErrors] = useState<SignInErrors>({});
+  // 빈칸을 모두 채우면 로그인을 다시 누르기 전이라도 안내를 지운다. 효과로 지우면 한 번 더 그려지므로 그리는 중에 맞춘다
+  if (isResolvedFieldNotice(message, errors)) setMessage(undefined);
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // 칸이 둘이라 칸 여러 개 폼처럼 칸 오류와 폼 안내를 함께 보여 주고 첫 빈칸으로 초점을 옮긴다(#559·#555)
+    if (showInvalidFields({ form: event.currentTarget, errors: validateSignIn({ email, password }), setErrors, setNotice: setMessage })) return;
     setIsPending(true);
     setMessage(undefined);
 
@@ -70,16 +77,22 @@ const PasswordLoginForm = ({ nextPath, initialMessage }: PasswordLoginFormProps)
 
   return (
     <div className="flex flex-col">
-      <form onSubmit={handleSubmit} className="flex flex-col">
+      {/* 브라우저 말풍선 대신 다른 폼처럼 칸 아래 앱 문구로 알린다(#555) */}
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col">
         <TextField
           id="email"
           label="이메일"
           type="email"
           autoComplete="username"
           placeholder="name@example.com"
+          // noValidate라 말풍선은 뜨지 않고, 화면 읽기가 꼭 적을 칸이라고 읽게 남긴다
           required
           value={email}
-          onChange={setEmail}
+          error={errors.email}
+          onChange={(value) => {
+            setEmail(value);
+            setErrors((current) => clearError(current, "email"));
+          }}
         />
         <TextField
           id="password"
@@ -88,7 +101,11 @@ const PasswordLoginForm = ({ nextPath, initialMessage }: PasswordLoginFormProps)
           autoComplete="current-password"
           required
           value={password}
-          onChange={setPassword}
+          error={errors.password}
+          onChange={(value) => {
+            setPassword(value);
+            setErrors((current) => clearError(current, "password"));
+          }}
           className="mt-4"
         />
         <button

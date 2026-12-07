@@ -35,3 +35,28 @@ export const getSignInErrorMessage = ({ status, code }: SignInFailure): string =
   if (status !== undefined && status >= 400 && status < 500) return INVALID_CREDENTIALS_MESSAGE;
   return SIGN_IN_UNAVAILABLE_MESSAGE;
 };
+
+/** 로그인 폼에 적은 값 */
+interface SignInFields {
+  email: string;
+  password: string;
+}
+
+/**
+ * 로그인 폼의 칸 이름 → 칸 아래에 보여 줄 오류 문구
+ *
+ * @example const errors: SignInErrors = { email: "이메일을 적어 주세요." };
+ */
+export type SignInErrors = Partial<Record<keyof SignInFields, string>>;
+
+/**
+ * 로그인을 보내기 전에 빈칸을 확인한다. 브라우저 말풍선 대신 다른 폼처럼 칸 아래 앱 문구로 알리려고 쓴다(#555).
+ * 이메일은 앞뒤 공백을 빼고 보고, 비밀번호는 공백도 비밀번호로 보고 다듬지 않는다(보낼 때와 같다).
+ * 이메일 모양은 확인하지 않는다. 틀리면 서버가 "이메일 또는 비밀번호가 맞지 않아요"로 알린다.
+ *
+ * @example validateSignIn({ email: "", password: "" }) // { email: "이메일을 적어 주세요.", password: "비밀번호를 적어 주세요." }
+ */
+export const validateSignIn = ({ email, password }: SignInFields): SignInErrors => ({
+  ...(email.trim() === "" && { email: "이메일을 적어 주세요." }),
+  ...(password === "" && { password: "비밀번호를 적어 주세요." }),
+});
