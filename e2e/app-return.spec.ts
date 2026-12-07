@@ -3,7 +3,7 @@ import type { Locator, Page, Request } from "@playwright/test";
 import { RECORDS_PATH } from "@/lib/dates/album";
 import { TODOS_PATH } from "@/lib/todos/list";
 import { PHOTO_RECORD } from "./support/constants";
-import { expectImageLoaded, installClockBeforeMidnight, isScreenRequest, returnToApp } from "./support/actions";
+import { expectImageLoaded, getRecordTilePhoto, installClockBeforeMidnight, isScreenRequest, returnToApp } from "./support/actions";
 import { createDisposableTodo } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
 import { createTestName } from "./support/names";
@@ -127,7 +127,7 @@ test("사진을 받지 못하면 화면을 새로 받아 다시 받는다", asyn
 
   // Assert
   await refresh;
-  const photo = page.getByRole("img", { name: PHOTO_RECORD.title }).locator("visible=true");
+  const photo = getRecordTilePhoto(page, PHOTO_RECORD.title);
   await expectImageLoaded(photo);
   expect(failedCount).toBe(1);
 });

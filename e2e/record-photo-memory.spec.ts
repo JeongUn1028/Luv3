@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { RECORDS_PATH } from "@/lib/dates/album";
-import { expectImageLoaded } from "./support/actions";
+import { expectImageLoaded, getRecordTilePhoto } from "./support/actions";
 import { PHOTO_RECORD } from "./support/constants";
 import { findRememberedPath, plantRememberedUrl } from "./support/remembered-photos";
 import { expect, test } from "./support/test";
@@ -10,7 +10,7 @@ import { expect, test } from "./support/test";
 const HOUR_MS = 60 * 60 * 1000;
 const DETAIL_PATH = `/dates/${PHOTO_RECORD.id}`;
 
-const getGridPhoto = (page: Page): Locator => page.getByRole("img", { name: PHOTO_RECORD.title }).locator("visible=true");
+const getGridPhoto = (page: Page): Locator => getRecordTilePhoto(page, PHOTO_RECORD.title);
 const getDetailPhoto = (page: Page): Locator => page.getByRole("img", { name: `${PHOTO_RECORD.title} 사진 1` }).locator("visible=true");
 
 /** 화면을 열어 사진을 받고, 휴대폰이 그 주소를 기억한 경로와 서버가 준 주소를 돌려준다 */

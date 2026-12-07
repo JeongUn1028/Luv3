@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { RECORDS_PATH } from "@/lib/dates/album";
 import { PHOTO_RECORD } from "./support/constants";
 import { createDisposableRecord } from "./support/seed";
+import { getRecordTilePhoto } from "./support/actions";
 import { expect, test } from "./support/test";
 
 const openAndReadPhotoUrl = async (page: Page, path: string, photo: Locator): Promise<string | null> => {
@@ -14,7 +15,7 @@ const openAndReadPhotoUrl = async (page: Page, path: string, photo: Locator): Pr
 
 test("화면을 다시 열어도 같은 사진은 같은 주소로 그린다", async ({ page }) => {
   const coupleImage = page.getByRole("img", { name: "커플 사진" });
-  const recordImage = page.getByRole("img", { name: PHOTO_RECORD.title });
+  const recordImage = getRecordTilePhoto(page, PHOTO_RECORD.title);
 
   const coupleUrl = await openAndReadPhotoUrl(page, "/", coupleImage);
   const recordUrl = await openAndReadPhotoUrl(page, RECORDS_PATH, recordImage);
@@ -29,11 +30,11 @@ test("기록을 지우면 그 사진 주소를 다시 쓰지 않는다", async (
   const deleteRecord = await createDisposableRecord({ id, title });
 
   try {
-    expect(await openAndReadPhotoUrl(page, RECORDS_PATH, page.getByRole("img", { name: title }))).toContain(id);
+    expect(await openAndReadPhotoUrl(page, RECORDS_PATH, getRecordTilePhoto(page, title))).toContain(id);
     await deleteRecord();
 
     await page.goto(RECORDS_PATH);
-    await expect(page.getByRole("img", { name: PHOTO_RECORD.title }).locator("visible=true")).toBeVisible();
+    await expect(getRecordTilePhoto(page, PHOTO_RECORD.title)).toBeVisible();
 
     // 요청 기록으로 재면 지우기 전 화면이 미리 불러오던 요청까지 잡히므로, 새로 그린 화면의 주소를 본다
     await expect(page.locator(`img[src*="${id}"]`)).toHaveCount(0);
