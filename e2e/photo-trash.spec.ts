@@ -97,6 +97,8 @@ test.describe("휴지통", () => {
       await expect(section).toContainText("오늘 지움 · 기록째 지움");
       await expect(section.getByRole("link")).toHaveCount(1);
       await expect(section.getByRole("link")).toHaveAccessibleName("사진 1, 30일 남음");
+      // 칸에 보이는 글자도 남은 날임을 쓴다("30일"만 쓰면 지난 날로도 읽힌다, #557)
+      await expect(section.getByRole("link")).toHaveText("30일 남음");
     } finally {
       await deleteRecordWithFiles(id);
     }

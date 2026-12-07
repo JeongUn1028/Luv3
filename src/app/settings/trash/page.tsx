@@ -38,7 +38,7 @@ const TrashSectionGrid = ({ section }: { section: TrashSection }): ReactElement 
           >
             {photo.thumbUrl && <SignedPhoto src={photo.thumbUrl} alt="" loading="lazy" className="absolute inset-0 size-full rounded-[8px] object-cover" />}
             <span aria-hidden="true" className="absolute bottom-1 left-1 rounded-[4px] bg-background/60 px-[5px] py-0.5 text-[11px] text-ink">
-              {formatTrashDaysLeft(photo.daysLeft, "badge")}
+              {formatTrashDaysLeft(photo.daysLeft, "label")}
             </span>
           </Link>
         </li>
