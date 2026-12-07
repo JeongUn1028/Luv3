@@ -65,6 +65,8 @@ interface FieldErrorProps {
   /** 오류 문구의 id. 칸의 `aria-describedby`가 가리키는 값과 같아야 한다 */
   id: string;
   error: string | undefined;
+  /** 나타날 때 화면 읽기가 바로 읽게 한다. 폼 안내 없이 칸 오류만 보이는 폼(칸 하나, #559)에서 쓴다 */
+  shouldAnnounce?: boolean | undefined;
 }
 
 /**
@@ -72,9 +74,9 @@ interface FieldErrorProps {
  *
  * @example <FieldError id="tag-error" error={errors.tags} />
  */
-export const FieldError = ({ id, error }: FieldErrorProps): ReactElement | undefined =>
+export const FieldError = ({ id, error, shouldAnnounce = false }: FieldErrorProps): ReactElement | undefined =>
   error ? (
-    <p id={id} className="mt-2 text-[12px] text-accent">
+    <p id={id} role={shouldAnnounce ? "alert" : undefined} className="mt-2 text-[12px] text-accent">
       {error}
     </p>
   ) : undefined;
@@ -86,6 +88,11 @@ interface FieldFrameProps {
   hint?: string;
   aside?: ReactNode;
   error?: string | undefined;
+  /**
+   * 오류 문구가 나타날 때 화면 읽기가 바로 읽게 한다. 칸이 하나뿐인 폼은 폼 안내(role="alert") 없이 칸 오류만 보여서,
+   * 칸에 초점이 있는 채로 저장하면(키보드의 완료) 아무것도 읽지 않는다(#559)
+   */
+  shouldAnnounceError?: boolean;
   /** 칸 묶음에 더할 클래스(남은 높이 채우기, 위 여백) */
   className?: string;
 }
@@ -99,11 +106,11 @@ interface FormFieldProps extends FieldFrameProps {
  *
  * @example <FormField id="memo" label="메모" error={errors.memo}><CustomInput id="memo" /></FormField>
  */
-const FormField = ({ id, label, hint, aside, error, className, children }: FormFieldProps): ReactElement => (
+const FormField = ({ id, label, hint, aside, error, shouldAnnounceError, className, children }: FormFieldProps): ReactElement => (
   <div className={className ? `flex flex-col ${className}` : "flex flex-col"}>
     <FieldLabel htmlFor={id} label={label} hint={hint} aside={aside} />
     {children}
-    <FieldError id={toErrorId(id)} error={error} />
+    <FieldError id={toErrorId(id)} error={error} shouldAnnounce={shouldAnnounceError} />
   </div>
 );
 
@@ -127,8 +134,20 @@ type TextFieldProps = FieldFrameProps &
  *
  * @example <TextField id="title" label="제목" value={title} error={errors.title} onChange={setTitle} />
  */
-export const TextField = ({ id, label, hint, aside, error, className, describedBy, isInDialog = false, onChange, ...inputProps }: TextFieldProps): ReactElement => (
-  <FormField id={id} label={label} hint={hint} aside={aside} error={error} className={className}>
+export const TextField = ({
+  id,
+  label,
+  hint,
+  aside,
+  error,
+  shouldAnnounceError,
+  className,
+  describedBy,
+  isInDialog = false,
+  onChange,
+  ...inputProps
+}: TextFieldProps): ReactElement => (
+  <FormField id={id} label={label} hint={hint} aside={aside} error={error} shouldAnnounceError={shouldAnnounceError} className={className}>
     <input
       {...inputProps}
       id={id}

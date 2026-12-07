@@ -40,6 +40,20 @@ describe("TextField", () => {
     expect(html).not.toContain("<p");
   });
 
+  // 칸 하나 폼은 폼 안내 없이 칸 오류만 보여, 칸 오류가 화면 읽기가 바로 읽는 유일한 알림이다(#559)
+  it("칸 오류를 바로 읽게 하면 오류 문구가 알림이 되고, 기본은 알림이 아니다", () => {
+    // Arrange
+    const announced = <TextField id="todo-content" label="하고 싶은 것" value="" error="하고 싶은 것을 적어 주세요." shouldAnnounceError onChange={noop} />;
+    const plain = <TextField id="title" label="제목" value="" error="제목을 적어 주세요." onChange={noop} />;
+
+    // Act
+    const [announcedHtml, plainHtml] = [renderToStaticMarkup(announced), renderToStaticMarkup(plain)];
+
+    // Assert
+    expect(readAttribute(announcedHtml, "p", "role")).toBe("alert");
+    expect(readAttribute(plainHtml, "p", "role")).toBeUndefined();
+  });
+
   it("이름이 칸을 가리키고 흐린 글씨는 괄호로 붙는다", () => {
     // Arrange
     const field = <TextField id="place" label="장소" hint="선택" value="" onChange={noop} />;
