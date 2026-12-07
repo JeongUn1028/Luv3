@@ -30,8 +30,12 @@ const getPhoto = (page: Page, title: string): Locator => getRecordTilePhoto(page
 const expectAllLoaded = async (page: Page, records: TestPhotoRecord[]): Promise<void> => {
   for (const { title } of records) {
     const photo = getPhoto(page, title);
-    await photo.scrollIntoViewIfNeeded();
-    await expectImageLoaded(photo);
+    // 다시 받을 때 사진 요소를 새로 만들므로(SignedPhoto의 key), 스크롤하던 요소가 사라지면 새 요소를 다시 찾는다(#562).
+    // locator.scrollIntoViewIfNeeded는 찾은 요소가 사라져도 다시 찾지 않고, expect.poll은 값을 읽다 난 오류를 다시 시도하지 않는다
+    await expect(async () => {
+      await photo.scrollIntoViewIfNeeded();
+      await expectImageLoaded(photo);
+    }).toPass({ timeout: 20_000 });
   }
 };
 
