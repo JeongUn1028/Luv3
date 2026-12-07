@@ -17,6 +17,7 @@ export const DEVICE_SIZE_SPECS = [
   "home-upcoming",
   "nickname-change",
   "offline",
+  "photo-place-wrap",
   "record-comments",
   "screen-fit",
   "startup-image",
