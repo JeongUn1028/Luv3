@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { LOGIN_PATH, SETTINGS_PATH, SIGN_OUT_PATH } from "@/lib/auth/paths";
-import { signInToHome } from "./support/actions";
+import { signInToHome, signOutFromSettings } from "./support/actions";
 import { createDisposableMember, getPushNotifyRow, getPushSubscriptionEndpoints } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
 
@@ -187,7 +187,7 @@ test.describe("설정 알림 칸", () => {
     await expect.poll(() => getPushSubscriptionEndpoints(memberId)).toHaveLength(1);
 
     // Act
-    await page.getByRole("button", { name: "로그아웃" }).click();
+    await signOutFromSettings(page);
 
     // Assert
     await page.waitForURL(`**${LOGIN_PATH}`);
@@ -205,7 +205,7 @@ test.describe("설정 알림 칸", () => {
     await page.route(`**${SIGN_OUT_PATH}`, (route) => route.abort("internetdisconnected"));
 
     // Act
-    await page.getByRole("button", { name: "로그아웃" }).click();
+    await signOutFromSettings(page);
 
     // Assert
     await expect(page.getByRole("alert").filter({ hasText: "로그아웃하지 못했어요" })).toBeVisible();

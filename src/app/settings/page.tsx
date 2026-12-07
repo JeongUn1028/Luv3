@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRightIcon } from "@/components/icons";
-import { LogoutForm } from "@/components/LogoutForm";
+import { LogoutButton } from "@/components/LogoutButton";
 import { LoadingSuspense } from "@/components/LoadingSuspense";
 import { PageShell } from "@/components/PageShell";
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -45,7 +45,7 @@ const MemberSection = async () => {
         비밀번호 바꾸기
         <ChevronRightIcon className="size-[18px] text-ink-sub" />
       </Link>
-      <LogoutForm />
+      <LogoutButton />
     </section>
   );
 };

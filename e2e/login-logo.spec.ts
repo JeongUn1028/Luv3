@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { ANNIVERSARY_DATE, formatSinceLabel } from "@/lib/anniversary";
 import { createDisposableMember } from "./support/seed";
 import { expect, test } from "./support/test";
-import { submitSignIn } from "./support/actions";
+import { signOutFromSettings, submitSignIn } from "./support/actions";
 
 const NO_SESSION = { cookies: [], origins: [] };
 
@@ -174,7 +174,7 @@ test.describe("로그인 화면 로고", () => {
       await holdLogo(page);
 
       // Act
-      await page.getByRole("button", { name: "로그아웃" }).click();
+      await signOutFromSettings(page);
       await page.waitForURL(/\/login/);
 
       // Assert
