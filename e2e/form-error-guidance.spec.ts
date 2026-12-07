@@ -4,7 +4,7 @@ import { TAG_MAX_LENGTH } from "@/lib/dates/tags";
 import { E2E_MEMBER, E2E_TODOS } from "./support/constants";
 import { createDisposableRecord, createDisposableTodo, setRecordSearchFields } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
-import { getSaveButton, getSubmitButton, getTab, pickPhoto } from "./support/actions";
+import { getLogoutDialog, getSaveButton, getSubmitButton, getTab, pickPhoto, signOutFromSettings } from "./support/actions";
 import { createTestName } from "./support/names";
 
 // 입력 오류·실패 안내를 어디에 보이고 언제 지우는지 고정한다(#531)
@@ -262,7 +262,7 @@ test.describe("지난 실패 문구는 다른 화면에 다녀오면 지운다",
     await page.getByRole("link", { name: "설정" }).click();
     await expect(page.getByText(E2E_MEMBER.nickname, { exact: true })).toBeVisible();
     await page.route("**/auth/signout", (route) => route.abort("connectionreset"));
-    await page.getByRole("button", { name: "로그아웃" }).click();
+    await signOutFromSettings(page);
     const alert = page.getByRole("alert").filter({ hasText: "로그아웃하지 못했어요" });
     await expect(alert).toBeVisible();
     await page.unroute("**/auth/signout");
@@ -273,9 +273,11 @@ test.describe("지난 실패 문구는 다른 화면에 다녀오면 지운다",
     await page.getByRole("link", { name: "설정" }).click();
     await page.waitForURL("**/settings");
 
-    // Assert
-    await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();
+    // Assert: 문구는 확인 창 안에 있어, 창을 다시 열어 지난 문구가 없는지 본다(#554)
+    await page.getByRole("button", { name: "로그아웃" }).click();
+    await expect(getLogoutDialog(page)).toBeVisible();
     await expect(alert).toBeHidden();
+    await getLogoutDialog(page).getByRole("button", { name: "취소" }).click();
   });
 });
 

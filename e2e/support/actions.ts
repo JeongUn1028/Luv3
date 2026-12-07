@@ -159,6 +159,23 @@ export const signInWithOwnSession = async (page: Page): Promise<void> => {
 };
 
 /**
+ * 설정에서 로그아웃을 누르면 뜨는 확인 창(#554). 창이 열린 동안 설정의 버튼과 창의 버튼 이름이 같아, 창 안 버튼은 이 창에서 찾는다.
+ *
+ * @example await getLogoutDialog(page).getByRole("button", { name: "취소" }).click()
+ */
+export const getLogoutDialog = (page: Page): Locator => page.getByRole("dialog", { name: "로그아웃할까요?" });
+
+/**
+ * 설정 화면에서 로그아웃을 누르고, 확인 창에서 한 번 더 누른다(#554). 옮기기는 기다리지 않는다.
+ *
+ * @example await signOutFromSettings(page); await page.waitForURL("**\/login")
+ */
+export const signOutFromSettings = async (page: Page): Promise<void> => {
+  await page.getByRole("button", { name: "로그아웃" }).click();
+  await getLogoutDialog(page).getByRole("button", { name: "로그아웃" }).click();
+};
+
+/**
  * 미리 받기가 아닌 화면 요청(이동과 다시 불러오기)인지. Next가 화면 내용(RSC)을 받는 요청만 고른다.
  *
  * @example page.on("request", (request) => isScreenRequest(request, TODOS_PATH) && refreshes.push(request))

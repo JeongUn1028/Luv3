@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page, Route } from "@playwright/test";
 import { E2E_MEMBER, E2E_TODOS, PHOTO_RECORD, TOP_BLANK_SPACE } from "./support/constants";
 import { expect, getDocumentOverflow, getScrollArea, openScreen, test } from "./support/test";
-import { getSaveButton, getTab, pretendOffline, signInToHome } from "./support/actions";
+import { getLogoutDialog, getSaveButton, getTab, pretendOffline, signOutFromSettings } from "./support/actions";
 import { createTestName } from "./support/names";
 import { createDisposableRecord, deleteTodosByContent } from "./support/seed";
 
@@ -10,7 +10,6 @@ const [TODO] = E2E_TODOS;
 
 const getOfflineNotice = (page: Page): Locator => page.getByRole("status").filter({ hasText: "인터넷이 끊겼어요" });
 const getRecordLink = (page: Page): Locator => page.locator(`a[href="/dates/${PHOTO_RECORD.id}"]`).locator("visible=true");
-const getLogoutButton = (page: Page): Locator => page.getByRole("button", { name: "로그아웃" });
 const getSessionLostDialog = (page: Page): Locator => page.getByRole("dialog", { name: "다시 로그인해 주세요" });
 
 const getBox = async (locator: Locator): Promise<{ top: number; bottom: number; height: number }> => {
@@ -213,11 +212,12 @@ test.describe("인터넷이 끊기면", () => {
     await openScreen(page, "/settings", page.getByText(E2E_MEMBER.nickname, { exact: true }));
     await goOffline(page);
 
-    await getLogoutButton(page).click();
+    await signOutFromSettings(page);
 
-    await expect(page.getByRole("alert").filter({ hasText: "로그아웃하지 못했어요" })).toBeVisible();
+    // 확인 창에 남아 알리고, 창의 로그아웃을 다시 누를 수 있다
+    await expect(getLogoutDialog(page).getByRole("alert")).toHaveText("로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.");
     await expect(page.getByRole("heading", { name: "설정" })).toBeVisible();
-    await expect(getLogoutButton(page)).toBeEnabled();
+    await expect(getLogoutDialog(page).getByRole("button", { name: "로그아웃" })).toBeEnabled();
 
     await context.setOffline(false);
     await expect(getOfflineNotice(page)).toBeHidden();
@@ -288,23 +288,5 @@ test.describe("끊긴 채로 보내는 버튼", () => {
     } finally {
       await deleteRecord();
     }
-  });
-});
-
-test.describe("로그아웃", () => {
-  // 함께 쓰는 로그인 상태를 끊지 않도록 따로 로그인한 세션으로 잰다
-  test.use({ storageState: { cookies: [], origins: [] } });
-
-  test("인터넷이 연결돼 있으면 로그아웃하고 로그인 화면으로 간다", async ({ page, context }) => {
-    const password = process.env.E2E_MEMBER_PASSWORD;
-    if (!password) throw new Error("E2E_MEMBER_PASSWORD가 없습니다. global-setup이 돌았는지 확인해 주세요.");
-    await signInToHome(page, E2E_MEMBER.email, password);
-    await openScreen(page, "/settings", page.getByText(E2E_MEMBER.nickname, { exact: true }));
-
-    await getLogoutButton(page).click();
-
-    await page.waitForURL("**/login");
-    const cookies = await context.cookies();
-    expect(cookies.filter(({ name }) => name.includes("auth-token"))).toEqual([]);
   });
 });

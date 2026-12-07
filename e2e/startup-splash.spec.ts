@@ -4,7 +4,7 @@ import { ANNIVERSARY_DATE, formatSinceLabel } from "@/lib/anniversary";
 import { BASE_URL, MEMBER_STATE_PATH } from "./support/constants";
 import { createDisposableMember } from "./support/seed";
 import { expect, test } from "./support/test";
-import { submitSignIn } from "./support/actions";
+import { signOutFromSettings, submitSignIn } from "./support/actions";
 
 /** 하트 120 + 선까지 40 + 선 1 + 문구까지 20 + 문구 줄 21. 예전 시작 그림에서 잰 값과 같다 */
 const SPLASH_CONTENT_HEIGHT = 202;
@@ -134,7 +134,7 @@ test.describe("앱 시작 화면", () => {
         await finishSplash(page);
         await page.goto("/settings", { waitUntil: "networkidle" });
         await finishSplash(page);
-        await page.getByRole("button", { name: "로그아웃" }).click();
+        await signOutFromSettings(page);
         await page.waitForURL(/\/login/);
 
         // Assert

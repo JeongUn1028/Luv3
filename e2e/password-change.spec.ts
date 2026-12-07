@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { SETTINGS_PASSWORD_PATH } from "@/lib/auth/paths";
 import { createDisposableMember } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
-import { signIn, signInToHome } from "./support/actions";
+import { signIn, signInToHome, signOutFromSettings } from "./support/actions";
 
 const NEW_PASSWORD = "e2e-new-password-1234";
 
@@ -54,7 +54,7 @@ test.describe("비밀번호 바꾸기", () => {
     await page.reload();
     await expect(page.getByRole("link", { name: "비밀번호 바꾸기" })).toBeVisible();
 
-    await page.getByRole("button", { name: "로그아웃" }).click();
+    await signOutFromSettings(page);
     await page.waitForURL("**/login");
     await signIn(page, email, password);
     await expect(page.locator("main").getByRole("alert")).toContainText("맞지 않아요");
