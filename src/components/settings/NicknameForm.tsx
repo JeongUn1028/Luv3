@@ -48,7 +48,7 @@ export const NicknameForm = ({ memberId, initialNickname }: NicknameFormProps): 
     if (isSaving) return;
 
     const nicknameError = validateNickname(nickname);
-    if (showInvalidFields({ form: event.currentTarget, errors: nicknameError ? { nickname: nicknameError } : {}, setErrors, setNotice })) return;
+    if (showInvalidFields({ form: event.currentTarget, errors: nicknameError ? { nickname: nicknameError } : {}, setErrors, setNotice, isSingleField: true })) return;
 
     beginSave();
     setNotice(undefined);
@@ -90,6 +90,7 @@ export const NicknameForm = ({ memberId, initialNickname }: NicknameFormProps): 
           enterKeyHint="done"
           disabled={isSaving}
           error={errors.nickname}
+          shouldAnnounceError
           onChange={(value) => {
             setNickname(value);
             setErrors((current) => clearError(current, "nickname"));

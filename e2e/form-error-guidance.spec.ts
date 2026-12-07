@@ -82,7 +82,8 @@ test.describe("저장할 때 입력 오류가 있으면", () => {
     await expect(getFormAlert(page)).toBeHidden();
   });
 
-  test("하고 싶은 것 폼도 오류 칸으로 초점을 옮기고 폼 안내를 보여 주며, 고치면 안내를 지운다", async ({ page }) => {
+  // 칸이 하나뿐인 폼은 칸 아래 오류만 보인다. 폼 안내는 어느 칸이 틀렸는지 찾게 돕는 것이라 같은 뜻을 두 번 쓰게 된다(#559)
+  test("하고 싶은 것 폼은 오류 칸으로 초점을 옮기고 칸 오류만 보여 주며, 고치면 칸 오류를 지운다", async ({ page }) => {
     // Arrange
     const contentField = page.locator("#todo-content").locator("visible=true");
     await openScreen(page, "/todos/new", contentField);
@@ -90,19 +91,43 @@ test.describe("저장할 때 입력 오류가 있으면", () => {
     // Act: 아무것도 적지 않고 저장한다
     await getSubmitButton(page).tap();
 
-    // Assert: 다른 폼과 같이 칸 오류, 폼 안내, 초점이 함께 보인다(#388)
+    // Assert: 칸 오류는 칸 아래에 한 번만 보이고, 폼 안내 대신 칸 오류를 화면 읽기가 바로 읽는다
     await expect(contentField).toBeFocused();
     await expect(contentField).toHaveAccessibleDescription("하고 싶은 것을 적어 주세요.");
-    await expect(getFormAlert(page)).toHaveText(FIX_FIELDS_NOTICE);
+    await expect(page.locator("main form").getByText("하고 싶은 것을 적어 주세요.").locator("visible=true")).toHaveCount(1);
+    await expect(page.locator("main form").getByText(FIX_FIELDS_NOTICE)).toHaveCount(0);
+    await expect(getFormAlert(page)).toHaveText("하고 싶은 것을 적어 주세요.");
 
     // Act
     await contentField.fill("오류를 고친 항목");
 
     // Assert
-    await expect(getFormAlert(page)).toBeHidden();
+    await expect(contentField).not.toHaveAccessibleDescription("하고 싶은 것을 적어 주세요.");
   });
 
-  test("닉네임 폼도 오류 칸으로 초점을 옮기고 폼 안내를 보여 주며, 고치면 안내를 지운다", async ({ page }) => {
+  test("하고 싶은 것 고치기 폼도 일정 칸은 틀릴 수 없어 칸 오류만 보여 준다", async ({ page }, testInfo) => {
+    // Arrange
+    const id = randomUUID();
+    const deleteTodo = await createDisposableTodo({ id, content: createTestName("E2E 칸 하나 고치기", testInfo) });
+    const contentField = page.locator("#todo-content").locator("visible=true");
+
+    try {
+      await openScreen(page, `/todos/${id}/edit`, contentField);
+      await contentField.fill("");
+
+      // Act
+      await getSubmitButton(page).tap();
+
+      // Assert
+      await expect(contentField).toBeFocused();
+      await expect(contentField).toHaveAccessibleDescription("하고 싶은 것을 적어 주세요.");
+      await expect(page.locator("main form").getByText(FIX_FIELDS_NOTICE)).toHaveCount(0);
+    } finally {
+      await deleteTodo();
+    }
+  });
+
+  test("닉네임 폼은 오류 칸으로 초점을 옮기고 칸 오류만 보여 준다", async ({ page }) => {
     // Arrange
     const nicknameField = page.locator("#nickname").locator("visible=true");
     await openScreen(page, "/settings/nickname", nicknameField);
@@ -111,15 +136,17 @@ test.describe("저장할 때 입력 오류가 있으면", () => {
     // Act
     await getSubmitButton(page).tap();
 
-    // Assert
+    // Assert: 칸 설명은 글자 수 뒤에 오류 문구가 붙는다
     await expect(nicknameField).toBeFocused();
-    await expect(getFormAlert(page)).toHaveText(FIX_FIELDS_NOTICE);
+    await expect(nicknameField).toHaveAccessibleDescription(/닉네임을 적어 주세요\.$/);
+    await expect(page.locator("main form").getByText(FIX_FIELDS_NOTICE)).toHaveCount(0);
+    await expect(getFormAlert(page)).toHaveText("닉네임을 적어 주세요.");
 
     // Act
     await nicknameField.fill(E2E_MEMBER.nickname);
 
     // Assert
-    await expect(getFormAlert(page)).toBeHidden();
+    await expect(nicknameField).not.toHaveAccessibleDescription(/닉네임을 적어 주세요/);
   });
 
   test("비밀번호 폼도 첫 오류 칸으로 초점을 옮기고 폼 안내를 보여 준다", async ({ page }) => {

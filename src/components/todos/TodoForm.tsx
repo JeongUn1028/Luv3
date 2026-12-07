@@ -9,7 +9,7 @@ import { PageShell } from "@/components/PageShell";
 import { ReloadLatestButton } from "@/components/ReloadLatestButton";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { showInvalidFields } from "@/lib/focus-invalid-field";
-import { clearError, isResolvedFieldNotice } from "@/lib/form";
+import { clearError } from "@/lib/form";
 import { forgetScrollPosition } from "@/lib/navigation/scroll-memory";
 import { useLeavableSave, type FailedSave } from "@/lib/navigation/use-leavable-save";
 import { requestPartnerPush } from "@/lib/push/request-partner-push";
@@ -62,8 +62,6 @@ export const TodoForm = ({ initialContent, todoId, initialRevision, schedule }: 
   const [baseContent, setBaseContent] = useState(initialContent);
   const [errors, setErrors] = useState<TodoFormErrors>({});
   const [notice, setNotice] = useState(failedSave?.message);
-  // 칸 오류를 고치면 저장을 다시 누르기 전이라도 안내를 지운다. 효과로 지우면 한 번 더 그려지므로 그리는 중에 맞춘다
-  if (isResolvedFieldNotice(notice, errors)) setNotice(undefined);
   const [isSaving, setIsSaving] = useState(false);
   // 저장하는 동안은 나가도 저장을 이어 가고 결과를 알리므로 묻지 않는다(#104)
   const shouldConfirmLeave = content !== baseContent && !isSaving;
@@ -73,7 +71,7 @@ export const TodoForm = ({ initialContent, todoId, initialRevision, schedule }: 
     if (isSaving) return;
 
     const contentError = validateTodoContent(content);
-    if (showInvalidFields({ form: event.currentTarget, errors: contentError ? { content: contentError } : {}, setErrors, setNotice })) return;
+    if (showInvalidFields({ form: event.currentTarget, errors: contentError ? { content: contentError } : {}, setErrors, setNotice, isSingleField: true })) return;
 
     setNotice(undefined);
     setIsSaving(true);
@@ -165,6 +163,7 @@ export const TodoForm = ({ initialContent, todoId, initialRevision, schedule }: 
           enterKeyHint="done"
           disabled={isSaving}
           error={errors.content}
+          shouldAnnounceError
           onChange={(value) => {
             setContent(value);
             setErrors((current) => clearError(current, "content"));
