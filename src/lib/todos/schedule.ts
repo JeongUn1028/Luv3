@@ -52,6 +52,6 @@ export const pickLinkableTodos = (linkable: readonly LinkedTodo[], todoIds: read
 /**
  * 고른 것 중 그사이 이을 수 없게 된 것을 빼고 폼을 열 때의 안내.
  *
- * @example toMissingPicksNotice(1) // "고른 것 중 1개는 그사이 일정이 잡혔거나 완료·삭제돼서 뺐어요."
+ * @example toMissingPicksNotice(1) // "고른 것 중 1개는 그사이 일정이 잡혔거나 완료됐거나 지워져서 뺐어요."
  */
-export const toMissingPicksNotice = (count: number): string => `고른 것 중 ${count}개는 그사이 일정이 잡혔거나 완료·삭제돼서 뺐어요.`;
+export const toMissingPicksNotice = (count: number): string => `고른 것 중 ${count}개는 그사이 일정이 잡혔거나 완료됐거나 지워져서 뺐어요.`;
