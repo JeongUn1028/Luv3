@@ -88,6 +88,18 @@ describe("TextAreaField", () => {
     // Assert
     expect(readAttribute(html, "textarea", "aria-describedby")).toBe("memo-count memo-error");
   });
+
+  // 하고 싶은 것 칸은 여러 줄 칸이어도 칸 하나 폼이라 칸 오류를 바로 읽어야 한다(#559·#552)
+  it("칸 오류를 바로 읽게 하면 오류 문구가 알림이 된다", () => {
+    // Arrange
+    const field = <TextAreaField id="todo-content" label="하고 싶은 것" value="" error="하고 싶은 것을 적어 주세요." shouldAnnounceError onChange={noop} />;
+
+    // Act
+    const html = renderToStaticMarkup(field);
+
+    // Assert
+    expect(readAttribute(html, "p", "role")).toBe("alert");
+  });
 });
 
 /** 공통 입력 칸 밖에서 이 글자가 나오는 곳 */

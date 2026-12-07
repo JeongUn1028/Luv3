@@ -149,7 +149,7 @@ export const TodoItem = ({ todo, onToggle, isJustAdded = false, strikePhase, isA
         transitionTypes={FORWARD_TRANSITION}
         aria-disabled={isBlocked}
         onClick={isBlocked ? preventOpening : undefined}
-        className={`min-w-0 flex-1 py-3 pr-2 text-[15px] leading-[1.5] break-words ${textColorClassName} ${isCompleted ? "line-through" : ""} ${SETTLE_TRANSITION_CLASS_NAME}`}
+        className={`min-w-0 flex-1 py-3 pr-2 text-[15px] leading-[1.5] break-words whitespace-pre-line ${textColorClassName} ${isCompleted ? "line-through" : ""} ${SETTLE_TRANSITION_CLASS_NAME}`}
       >
         {isStriking ? <span className="todo-strike">{todo.content}</span> : todo.content}
         {isPending && <span className="sr-only"> (저장 중)</span>}
