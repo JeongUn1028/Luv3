@@ -19,7 +19,6 @@ const row = (overrides: Partial<TrashRow>): TrashRow => ({
 
 describe("formatTrashDaysLeft", () => {
   it.each([
-    ["badge", "29일"],
     ["label", "29일 남음"],
     ["sentence", "29일 남았어요"],
   ] as const)("남은 날이 있으면 %s 자리에 그 날 수를 쓴다", (form, expected) => {
@@ -27,7 +26,6 @@ describe("formatTrashDaysLeft", () => {
   });
 
   it.each([
-    ["badge", "곧"],
     ["label", "곧 지워짐"],
     ["sentence", "곧 지워져요"],
   ] as const)("남은 날이 없으면 %s 자리에 곧 지워진다고 쓴다", (form, expected) => {

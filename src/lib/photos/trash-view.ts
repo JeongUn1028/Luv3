@@ -49,11 +49,13 @@ export interface TrashPhotoDetail {
   fileName: string;
 }
 
-/** 남은 날을 쓰는 자리: 그리드 칸 표시(badge), 칸을 읽어 주는 이름(label), 사진 화면 위(sentence) */
-type DaysLeftForm = "badge" | "label" | "sentence";
+/**
+ * 남은 날을 쓰는 자리: 그리드 칸 표시와 칸을 읽어 주는 이름(label), 사진 화면 위(sentence).
+ * 칸 표시도 "남음"까지 쓴다. "27일"만 쓰면 지난 날로도 읽힌다(#557)
+ */
+type DaysLeftForm = "label" | "sentence";
 
 const DAYS_LEFT_TEXT: Record<DaysLeftForm, { left: (days: number) => string; due: string }> = {
-  badge: { left: (days) => `${days}일`, due: "곧" },
   label: { left: (days) => `${days}일 남음`, due: "곧 지워짐" },
   sentence: { left: (days) => `${days}일 남았어요`, due: "곧 지워져요" },
 };
@@ -61,7 +63,7 @@ const DAYS_LEFT_TEXT: Record<DaysLeftForm, { left: (days: number) => string; due
 /**
  * 남은 날 문구. 기간이 지나 다음 매달 1일 정리를 기다리는 사진(0일)은 "곧 지워진다"고 쓴다.
  *
- * @example formatTrashDaysLeft(29, "badge") // "29일"
+ * @example formatTrashDaysLeft(29, "label") // "29일 남음"
  */
 export const formatTrashDaysLeft = (daysLeft: number, form: DaysLeftForm): string => {
   const text = DAYS_LEFT_TEXT[form];
