@@ -85,6 +85,56 @@ test.describe("쓰는 중에 로그인이 풀리면", () => {
     expect(new URL(page.url()).pathname).toBe("/calendar");
   });
 
+  // 로그인 화면(#555)처럼 칸 오류와 창 안내를 함께 보여 준다. 브라우저 말풍선은 쓰지 않는다(#576)
+  test("빈칸으로 로그인을 누르면 보내지 않고 칸 아래 앱 문구와 창 안내를 보여 주며 첫 빈칸으로 초점을 옮기고, 모두 채우면 안내를 지운다", async ({ page }) => {
+    // Arrange: 저장하지 않으므로 지울 할 일이 없다
+    await openNewTodoFromList(page);
+    await page.locator("main").getByRole("textbox").locator("visible=true").fill("E2E 저장하지 않는 할 일");
+    await dropSession(page);
+    await getSaveButton(page).click();
+    const dialog = getDialog(page);
+    await expect(dialog).toBeVisible();
+    const emailField = dialog.getByLabel("이메일");
+    const passwordField = dialog.getByLabel("비밀번호");
+    let signInRequestCount = 0;
+    await page.route(
+      (url) => url.pathname.endsWith("/auth/v1/token") && url.searchParams.get("grant_type") === "password",
+      (route) => {
+        signInRequestCount += 1;
+        return route.fallback();
+      },
+    );
+    // 창이 열리면 이메일 칸에 초점이 있으므로, 초점을 옮겨 둬야 첫 빈칸으로 옮기는지 알 수 있다
+    await passwordField.focus();
+
+    // Act
+    await dialog.getByRole("button", { name: "로그인" }).tap();
+
+    // Assert
+    await expect(emailField).toBeFocused();
+    await expect(emailField).toHaveAccessibleDescription("이메일을 적어 주세요.");
+    await expect(passwordField).toHaveAccessibleDescription("비밀번호를 적어 주세요.");
+    await expect(dialog.getByRole("alert")).toHaveText("입력한 내용을 확인해 주세요.");
+
+    // Act: 이메일만 채우고 다시 누른다
+    await emailField.fill(E2E_MEMBER.email);
+    await dialog.getByRole("button", { name: "로그인" }).tap();
+
+    // Assert: 고친 칸의 오류만 지우고 남은 빈칸으로 초점을 옮긴다
+    await expect(passwordField).toBeFocused();
+    await expect(emailField).not.toHaveAccessibleDescription("이메일을 적어 주세요.");
+    await expect(dialog.getByRole("alert")).toHaveText("입력한 내용을 확인해 주세요.");
+
+    // Act
+    await passwordField.fill("비밀번호");
+
+    // Assert: 로그인 요청은 클라이언트를 받은 뒤에 나가므로, 두 번 누른 뒤 화면을 몇 번 확인한 끝에 센다
+    await expect(passwordField).not.toHaveAccessibleDescription("비밀번호를 적어 주세요.");
+    await expect(dialog.getByRole("alert")).toBeHidden();
+    await expect(dialog.getByRole("button", { name: "로그인" })).toBeVisible();
+    expect(signInRequestCount).toBe(0);
+  });
+
   test("사진이 있는 기록을 저장할 때 다시 로그인하면 고른 사진이 남아 있다", async ({ page }) => {
     await openScreen(page, "/dates/new", page.locator("#memo"));
     await pickPhoto(page, 1);

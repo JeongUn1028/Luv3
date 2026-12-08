@@ -4,9 +4,11 @@ import { useEffect, useId, useRef, useState, type ReactElement, type SubmitEvent
 import { TextField } from "@/components/FormField";
 import { ModalActions, ModalMessage } from "@/components/ModalActions";
 import { ModalDialog, type ModalDialogHandle } from "@/components/ModalDialog";
-import { SIGN_IN_UNAVAILABLE_MESSAGE } from "@/lib/auth/login-messages";
+import { SIGN_IN_UNAVAILABLE_MESSAGE, validateSignIn, type SignInErrors } from "@/lib/auth/login-messages";
 import { isSessionLostError, SESSION_LOST_EVENT } from "@/lib/auth/session-lost";
 import { signInAgain } from "@/lib/auth/sign-in-again";
+import { showInvalidFields } from "@/lib/focus-invalid-field";
+import { clearError, isResolvedFieldNotice } from "@/lib/form";
 import { adoptThisDevicePushSubscriptionLater } from "@/lib/push/adopt-later";
 import { loadClient, preloadClient } from "@/lib/supabase/load-client";
 
@@ -32,10 +34,15 @@ const SessionLostForm = ({ isPending, onPendingChange, onClose }: SessionLostFor
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string>();
+  const [errors, setErrors] = useState<SignInErrors>({});
+  // 빈칸을 모두 채우면 로그인을 다시 누르기 전이라도 안내를 지운다(로그인 화면과 같다)
+  if (isResolvedFieldNotice(message, errors)) setMessage(undefined);
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isPending) return;
+    // 로그인 화면(#555)처럼 칸 오류와 창 안내를 함께 보여 주고 첫 빈칸으로 초점을 옮긴다(#576)
+    if (showInvalidFields({ form: event.currentTarget, errors: validateSignIn({ email, password }), setErrors, setNotice: setMessage })) return;
     onPendingChange(true);
     setMessage(undefined);
     const failure = await signInHere(email, password).catch(() => SIGN_IN_UNAVAILABLE_MESSAGE);
@@ -50,8 +57,22 @@ const SessionLostForm = ({ isPending, onPendingChange, onClose }: SessionLostFor
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mt-4 flex flex-col">
-      <TextField id={emailId} label="이메일" type="email" autoComplete="username" required value={email} onChange={setEmail} isInDialog />
+    // 브라우저 말풍선 대신 칸 아래 앱 문구로 알린다. required는 화면 읽기가 꼭 적을 칸이라고 읽게 남긴다
+    <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-col">
+      <TextField
+        id={emailId}
+        label="이메일"
+        type="email"
+        autoComplete="username"
+        required
+        value={email}
+        error={errors.email}
+        onChange={(value) => {
+          setEmail(value);
+          setErrors((current) => clearError(current, "email"));
+        }}
+        isInDialog
+      />
       <TextField
         id={passwordId}
         label="비밀번호"
@@ -59,7 +80,11 @@ const SessionLostForm = ({ isPending, onPendingChange, onClose }: SessionLostFor
         autoComplete="current-password"
         required
         value={password}
-        onChange={setPassword}
+        error={errors.password}
+        onChange={(value) => {
+          setPassword(value);
+          setErrors((current) => clearError(current, "password"));
+        }}
         isInDialog
         className="mt-4"
       />
