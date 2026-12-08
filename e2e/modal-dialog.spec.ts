@@ -11,7 +11,8 @@ import {
   listTrashedPhotoIds,
 } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
-import { getSaveButton, getTab, pretendOffline } from "./support/actions";
+import { getSaveButton, getTab, openNewTodoFromList, pretendOffline } from "./support/actions";
+import { readViewTransitionClasses, recordViewTransitionClasses } from "./support/motion";
 import { createTestName } from "./support/names";
 
 // 창(ModalDialog)을 쓰는 화면의 동작을 모은 스펙(#196)
@@ -275,12 +276,16 @@ test.describe("커플 사진 메뉴", () => {
 
 test.describe("다시 로그인 창", () => {
   test("로그인을 확인하는 중에는 Esc를 눌러도 닫히지 않고, 끝난 뒤에는 닫힌다", async ({ page }) => {
-    // Arrange
-    await openScreen(page, "/todos/new", getSaveButton(page));
-    await page.getByRole("textbox").fill("E2E 저장하지 않는 창 확인");
+    // Arrange: 목록에서 폼을 열어야 저장할 때 서버를 거치지 않고 목록으로 돌아가, 뒤에서 로그인 화면으로 넘어가지 않는다
+    await openNewTodoFromList(page);
+    await page.locator("main").getByRole("textbox").locator("visible=true").fill("E2E 저장하지 않는 창 확인");
     await page.context().clearCookies();
+    await recordViewTransitionClasses(page);
     await getSaveButton(page).click();
     await expect(getSessionDialog(page)).toBeVisible();
+    // 느리면 창이 먼저 뜨고 목록으로 돌아가는 화면 전환이 뒤에 온다. 전환이 화면을 바꾸는 사이 창에 적으면
+    // React가 전환을 마치며 초점을 되돌려 적은 값이 사라지므로, 전환이 화면을 바꿀 때까지 기다린다(#526)
+    await expect.poll(() => readViewTransitionClasses(page)).toContain("main:nav-back");
     let releaseRequest = (): void => undefined;
     const held = new Promise<void>((resolve) => {
       releaseRequest = resolve;
