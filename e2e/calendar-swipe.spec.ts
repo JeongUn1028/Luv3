@@ -26,9 +26,19 @@ const getCenter = async (locator: Locator): Promise<Point> => {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
-// Playwright의 touchscreen은 누르기만 하므로, 미는 손가락은 Chrome 개발자 도구 명령으로 보낸다. 실제 터치처럼 touch-action도 따른다
-const sendTouch = (session: CDPSession, type: "touchStart" | "touchMove" | "touchEnd", points: Point[]): Promise<unknown> =>
-  session.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })) });
+interface SendTouchParams {
+  type: "touchStart" | "touchMove" | "touchEnd";
+  points: Point[];
+  /** 페이지가 받는 이벤트 시각(`event.timeStamp`)으로 쓸 값(초, 1970년부터). 없으면 보낸 때 */
+  timestamp?: number;
+}
+
+/**
+ * Playwright의 touchscreen은 누르기만 하므로, 미는 손가락은 Chrome 개발자 도구 명령으로 보낸다. 실제 터치처럼 touch-action도 따른다.
+ * 빠르기를 재는 테스트는 보내는 데 걸린 시간 대신 정한 시각(`timestamp`)을 써야 부하에 흔들리지 않는다(#572)
+ */
+const sendTouch = (session: CDPSession, { type, points, timestamp }: SendTouchParams): Promise<unknown> =>
+  session.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })), timestamp });
 
 interface SwipeParams {
   from: Point;
@@ -43,13 +53,13 @@ interface SwipeParams {
 const swipe = async (page: Page, { from, to, stepPauseMs, beforeRelease }: SwipeParams): Promise<void> => {
   const session = await page.context().newCDPSession(page);
   const STEPS = 8;
-  await sendTouch(session, "touchStart", [from]);
+  await sendTouch(session, { type: "touchStart", points: [from] });
   for (let step = 1; step <= STEPS; step += 1) {
     if (stepPauseMs) await page.waitForTimeout(stepPauseMs);
-    await sendTouch(session, "touchMove", [{ x: from.x + ((to.x - from.x) * step) / STEPS, y: from.y + ((to.y - from.y) * step) / STEPS }]);
+    await sendTouch(session, { type: "touchMove", points: [{ x: from.x + ((to.x - from.x) * step) / STEPS, y: from.y + ((to.y - from.y) * step) / STEPS }] });
   }
   await beforeRelease?.();
-  await sendTouch(session, "touchEnd", []);
+  await sendTouch(session, { type: "touchEnd", points: [] });
   await session.detach();
 };
 
@@ -141,11 +151,19 @@ test.describe("캘린더 밀어 넘기기(#348)", () => {
     const center = await getCenter(getSwipeArea(page));
     const session = await page.context().newCDPSession(page);
 
-    // Act: 400ms 멈췄다가 폭의 4분의 1보다 짧게(60px) 튕긴다
-    await sendTouch(session, "touchStart", [center]);
+    // Act: 400ms 멈췄다가 폭의 4분의 1보다 짧게(60px) 10ms마다 15px씩 튕긴다(1.5px/ms).
+    // 이벤트 시각을 정해 보낸다. 실제 간격을 쓰면 많이 돌려 느려질 때 튕기기가 아닌 느린 밀기로 판정된다(#572).
+    // 누른 채 멈추기는 실제로도 기다린다. 기다리지 않으면 느려질 때 가끔 넘어가지 않았다
+    const pressedAt = Date.now() / 1000;
+    const toEventTime = (afterMs: number): number => pressedAt + afterMs / 1000;
+    await sendTouch(session, { type: "touchStart", points: [center], timestamp: pressedAt });
     await page.waitForTimeout(400);
-    for (let step = 1; step <= 4; step += 1) await sendTouch(session, "touchMove", [{ x: center.x - step * 15, y: center.y }]);
-    await sendTouch(session, "touchEnd", []);
+    for (let step = 1; step <= 4; step += 1) {
+      // 움직임이 한 프레임에 합쳐져 빠르기를 잴 자리가 줄지 않게 프레임마다 하나씩 보낸다
+      await page.waitForTimeout(16);
+      await sendTouch(session, { type: "touchMove", points: [{ x: center.x - step * 15, y: center.y }], timestamp: toEventTime(400 + step * 10) });
+    }
+    await sendTouch(session, { type: "touchEnd", points: [], timestamp: toEventTime(440) });
     await session.detach();
 
     // Assert
