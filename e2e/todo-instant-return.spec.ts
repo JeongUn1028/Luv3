@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page, Route } from "@playwright/test";
 import { TODOS_PATH } from "@/lib/todos/list";
 import { isSameDocument, markDocument, returnToApp, getSubmitButton } from "./support/actions";
-import { readAnimations, recordAnimations } from "./support/motion";
+import { readViewTransitionClasses, recordViewTransitionClasses } from "./support/motion";
 import { createDisposableTodo, deleteTodosByContent, getTodoContent } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
 import { createTestName } from "./support/names";
@@ -229,22 +229,21 @@ test.describe("앞 기록이 다른 문서인 고치기 화면에서 저장하�
 });
 
 test.describe("움직임", () => {
-  test.use({ contextOptions: { reducedMotion: "no-preference" } });
-
-  test("저장하고 돌아갈 때 뒤로 버튼을 누른 것처럼 왼쪽에서 밀려 들어온다", async ({ page }, testInfo) => {
+  test("저장하고 돌아가면 뒤로 버튼을 누른 것처럼 돌아간 화면에 뒤로 가기 움직임(왼쪽에서 밀려 들어옴)을 붙인다", async ({ page }, testInfo) => {
     // Arrange
     const content = createTestName("E2E 돌아가는 움직임", testInfo);
     await openNewFormFromList(page);
     await getContentField(page).fill(content);
-    await recordAnimations(page);
+    // 움직임 이벤트 대신 앱이 요청한 움직임을 본다. 테스트용 Chrome이 가끔 전환을 움직임 없이 끝내기 때문이다(#578)
+    await recordViewTransitionClasses(page);
 
     try {
       // Act
       await getSubmitButton(page).tap();
       await page.waitForURL(`**${TODOS_PATH}`);
 
-      // Assert
-      await expect.poll(() => readAnimations(page)).toContain("screen-slide-in");
+      // Assert: 하단 탭만이 아니라 목록 내용 영역에 붙는다
+      await expect.poll(() => readViewTransitionClasses(page)).toContain("main:nav-back");
     } finally {
       await deleteTodosByContent(content);
     }
