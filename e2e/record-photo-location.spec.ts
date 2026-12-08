@@ -534,6 +534,13 @@ test.describe("모음 장소 이름", () => {
 });
 
 test.describe("기록 상세의 모음", () => {
+  // 위치가 있는 모음이 둘 이상이면 기록 상세가 동선 지도를 그린다(시드 모음 + 더한 모음).
+  // 실제 카카오 SDK를 받으면 그 요청이 끝나지 않을 때 화면 열기(networkidle)가 시간 초과된다(#571). 다른 스펙의 같은 위험은 #587
+
+  test.beforeEach(async ({ page }) => {
+    await fakeMapSdk(page);
+  });
+
   test("사진을 지정한 주소로 열면 그 사진부터 보이고, 그 사진이 속한 모음의 장소와 한마디가 나온다. 한마디가 없는 모음은 비운다", async ({ page }) => {
     // Arrange: 한마디 없는 시드 모음(E2E 기본 위치)과 한마디 있는 서울숲 모음
     const id = randomUUID();
