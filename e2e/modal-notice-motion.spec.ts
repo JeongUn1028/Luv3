@@ -47,10 +47,16 @@ test.describe("움직임을 켠 기기에서", () => {
       // Arrange: 닫기를 누른 뒤 곧바로 "지우기"를 누를 자리
       const confirmBox = await dialog.getByRole("button", { name: "지우기" }).boundingBox();
       if (!confirmBox) throw new Error("지우기 버튼이 보이지 않습니다");
+      // 닫히는 시간(150ms)을 붙잡아 둔다. 바쁘면 아래 누름이 다 닫힌 뒤에 닿아, 돌아온 초점을 빈 곳으로 빼앗았다(#524).
+      // 화면을 열고 창을 띄우는 동안은 실제 시계로 돌고, 이 뒤로는 가짜 시계로 돈다
+      await page.clock.install();
+      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
 
-      // Act: 취소 직후 지우기 자리를 누른다
+      // Act: 취소 직후, 닫히는 동안 지우기 자리를 누른다
       await dialog.getByRole("button", { name: "취소" }).click();
+      await expect(dialog).toHaveAttribute("data-closing");
       await page.mouse.click(confirmBox.x + confirmBox.width / 2, confirmBox.y + confirmBox.height / 2);
+      await page.clock.resume();
 
       // Assert: 지워지지 않고 닫히며 초점이 돌아온다
       await expect.poll(() => readAnimations(page)).toEqual(expect.arrayContaining(["modal-sheet-out", "modal-backdrop-out"]));
