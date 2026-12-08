@@ -35,6 +35,25 @@ export const findRememberedPath = async (page: Page, url: string): Promise<strin
   return Object.keys(remembered).find((key) => remembered[key]?.url === url);
 };
 
+interface WriteRememberedEntryParams {
+  key: string;
+  entry: { path: string; url: string; expiresAt: number };
+  /**
+   * 있으면 이 표시가 없는 맨 위 문서에서 한 번만 쓴다. 받지 못한 주소를 앱이 잊는지 보는 테스트가 그 뒤 화면에서 다시 심긴 값을 보지 않게 하려고,
+   * 새로고침에도 남는 sessionStorage에 표시한다
+   */
+  onceKey?: string;
+}
+
+/** 휴대폰 저장소의 기억에 한 경로를 써 넣는다. 브라우저 안에서 도는 함수라 바깥 값을 쓰지 않는다 */
+const writeRememberedEntry = ({ key, entry, onceKey }: WriteRememberedEntryParams): void => {
+  if (onceKey && (window !== window.top || window.sessionStorage.getItem(onceKey))) return;
+  const remembered = JSON.parse(window.localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
+  window.localStorage.setItem(key, JSON.stringify({ ...remembered, [entry.path]: { url: entry.url, expiresAt: entry.expiresAt } }));
+  // 쓴 뒤에 표시한다. 쓰다 던지면 다음 화면에서 다시 심는다
+  if (onceKey) window.sessionStorage.setItem(onceKey, "1");
+};
+
 interface PlantRememberedUrlParams {
   path: string;
   /** 서버가 준 주소. 토큰만 바꿔 같은 파일의 다른 주소를 만든다 */
@@ -69,12 +88,10 @@ export const plantRememberedUrl = async (page: Page, { path, serverUrl, expiresA
     },
     { name: HOME_PHOTO_COOKIE, value: encodeURIComponent(JSON.stringify({ ...cookie, [slot]: { path, url: planted.toString(), expiresAt } })) },
   );
-  await page.evaluate(
-    ({ key, entry }) => {
-      const remembered = JSON.parse(window.localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
-      window.localStorage.setItem(key, JSON.stringify({ ...remembered, [entry.path]: { url: entry.url, expiresAt: entry.expiresAt } }));
-    },
-    { key: REMEMBERED_PHOTO_URLS_KEY, entry: { path, url: planted.toString(), expiresAt } },
-  );
+  const storageEntry = { key: REMEMBERED_PHOTO_URLS_KEY, entry: { path, url: planted.toString(), expiresAt } };
+  await page.evaluate(writeRememberedEntry, storageEntry);
+  // 앱은 기억을 메모리에 한 번 읽어 두고 사진을 다 받을 때마다 저장소에 통째로 쓴다. 같은 창에서 쓴 값은 storage 이벤트가 오지 않아
+  // 메모리에 들어가지 않으므로, 새로고침 전에 다른 사진을 늦게 다 받으면 심은 값이 덮인다(#567). 다음에 여는 화면에서 앱 코드보다 먼저 다시 심는다
+  await page.addInitScript(writeRememberedEntry, { ...storageEntry, onceKey: `e2e-replanted:${planted.toString()}` });
   return planted.toString();
 };
