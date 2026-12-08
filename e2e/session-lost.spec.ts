@@ -3,7 +3,16 @@ import type { Locator, Page, Request } from "@playwright/test";
 import { E2E_MEMBER, E2E_TODOS } from "./support/constants";
 import { createComment, createDisposableEvent, createDisposableRecord, createNonMemberAccount, deleteTodosByContent } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
-import { getCalendarEventRow, getGroupPhoto, getSaveButton, isScreenRequest, openEventEditFromCalendar, pickPhoto, returnToFailedTodoForm } from "./support/actions";
+import {
+  getCalendarEventRow,
+  getGroupPhoto,
+  getSaveButton,
+  isScreenRequest,
+  openEventEditFromCalendar,
+  openNewTodoFromList,
+  pickPhoto,
+  returnToFailedTodoForm,
+} from "./support/actions";
 import { createTestName } from "./support/names";
 
 const [, , TODO] = E2E_TODOS;
@@ -17,17 +26,6 @@ const getMemberPassword = (): string => {
   const password = process.env.E2E_MEMBER_PASSWORD;
   if (!password) throw new Error("E2E_MEMBER_PASSWORD가 없습니다. global-setup이 돌았는지 확인해 주세요.");
   return password;
-};
-
-/**
- * 목록에서 + 를 눌러 새 할 일 폼을 연다. 저장하면 서버를 거치지 않고 뒤로 가기로 이 목록에 돌아가므로(#345),
- * 로그인이 풀려 있어도 로그인 화면으로 넘어가지 않는다
- */
-const openNewTodoFromList = async (page: Page): Promise<void> => {
-  await openScreen(page, "/todos", page.locator("main").locator("visible=true").first());
-  await page.locator('main a[href="/todos/new"]').locator("visible=true").first().tap();
-  await page.waitForURL("**/todos/new");
-  await getSaveButton(page).waitFor();
 };
 
 const signInAgain = async (page: Page, password: string, email: string = E2E_MEMBER.email): Promise<void> => {

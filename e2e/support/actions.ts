@@ -5,6 +5,7 @@ import { CALENDAR_PATH } from "@/lib/calendar/month";
 import { TODOS_PATH } from "@/lib/todos/list";
 import { withJpegExif } from "@/test-utils/exif-image";
 import { BASE_URL, E2E_MEMBER, PHOTO_FIXTURE_PATH } from "./constants";
+import { openScreen } from "./test";
 
 // 여러 스펙이 함께 쓰는 화면 조작 도우미(#196). 화면은 숨긴 채 남아 있을 수 있어(Activity) 보이는 것만 고른다
 
@@ -105,6 +106,19 @@ export const pickPhoto = async (
  * @example await getSaveButton(page).click()
  */
 export const getSaveButton = (page: Page): Locator => page.getByRole("button", { name: "저장", exact: true }).locator("visible=true");
+
+/**
+ * 목록에서 + 를 눌러 새 할 일 폼을 연다. 저장하면 서버를 거치지 않고 뒤로 가기로 이 목록에 돌아가고(#345), 폼은 앞으로 가기 기록에 남는다.
+ * 그래서 로그인이 풀려 있어도 로그인 화면으로 넘어가지 않는다. 폼 주소를 바로 열면 돌아갈 목록을 서버에서 받다가 로그인 화면으로 넘어간다(#526)
+ *
+ * @example await openNewTodoFromList(page)
+ */
+export const openNewTodoFromList = async (page: Page): Promise<void> => {
+  await openScreen(page, TODOS_PATH, page.locator("main").locator("visible=true").first());
+  await page.locator(`main a[href="${TODOS_PATH}/new"]`).locator("visible=true").first().tap();
+  await page.waitForURL(`**${TODOS_PATH}/new`);
+  await getSaveButton(page).waitFor();
+};
 
 /**
  * 화면 본문 폼의 제출 버튼. 글자가 "저장 중…"으로 바뀌어도 같은 버튼을 가리킨다.

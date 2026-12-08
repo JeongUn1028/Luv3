@@ -16,7 +16,7 @@ import {
   getTodoIdsByContent,
 } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
-import { getGroupPhoto, getKstYesterday, getSubmitButton, getTab, isSameDocument, markDocument, pickPhoto } from "./support/actions";
+import { getGroupPhoto, getKstYesterday, getSubmitButton, getTab, isSameDocument, markDocument, openNewTodoFromList, pickPhoto } from "./support/actions";
 import { createTestName } from "./support/names";
 
 const CREATE_RECORD_URL = "**/rest/v1/rpc/create_date_record";
@@ -63,14 +63,6 @@ const leaveRecordFormToTodos = async (page: Page): Promise<void> => {
   await page.waitForURL(`**${RECORDS_PATH}`);
   await getTab(page, TODOS_PATH).tap();
   await page.waitForURL(`**${TODOS_PATH}`);
-};
-
-/** 목록에서 + 를 눌러 새 항목 폼을 연다. 저장하면 뒤로 가기로 이 목록에 돌아가고, 폼은 앞으로 가기 기록에 남는다 */
-const openNewTodoFromList = async (page: Page): Promise<void> => {
-  await openScreen(page, TODOS_PATH, page.locator("main").locator("visible=true").first());
-  await page.locator('main a[href="/todos/new"]').locator("visible=true").first().tap();
-  await page.waitForURL("**/todos/new");
-  await page.locator("#todo-content").waitFor();
 };
 
 const getRecordId = (requestBody: string): string => {
