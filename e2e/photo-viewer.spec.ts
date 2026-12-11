@@ -17,27 +17,49 @@ interface TouchPoint {
   y: number;
 }
 
-// Playwright의 touchscreen은 한 손가락만 누르므로, 두 손가락은 Chrome 개발자 도구 명령으로 보낸다
-const sendTouch = (session: CDPSession, type: "touchStart" | "touchMove" | "touchEnd", points: TouchPoint[]): Promise<unknown> =>
-  session.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })) });
+interface SendTouchParams {
+  type: "touchStart" | "touchMove" | "touchEnd";
+  points: TouchPoint[];
+  /** 페이지가 받는 이벤트 시각(`event.timeStamp`)으로 쓸 값(초, 1970년부터). 없으면 보낸 때 */
+  timestamp?: number;
+}
+
+/**
+ * Playwright의 touchscreen은 한 손가락만 누르므로, 두 손가락은 Chrome 개발자 도구 명령으로 보낸다.
+ * 빠르기를 재는 테스트는 보내는 데 걸린 시간 대신 정한 시각(`timestamp`)을 써야 부하에 흔들리지 않는다(#572, #589)
+ */
+const sendTouch = (session: CDPSession, { type, points, timestamp }: SendTouchParams): Promise<unknown> =>
+  session.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })), timestamp });
+
+/**
+ * 지금을 0으로 두고 몇 ms 뒤의 이벤트 시각을 돌려주는 함수를 만든다.
+ *
+ * @example const toEventTime = startEventClock(); await sendTouch(session, { type: "touchMove", points, timestamp: toEventTime(10) });
+ */
+const startEventClock = (): ((afterMs: number) => number) => {
+  const startedAt = Date.now() / 1000;
+  return (afterMs) => startedAt + afterMs / 1000;
+};
+
+/** 움직임이 한 프레임(60Hz에서 약 16.7ms)에 합쳐져 빠르기를 잴 자리나 첫 움직임의 방향이 바뀌지 않게 프레임마다 하나씩 보낸다 */
+const FRAME_MS = 17;
 
 /** 손가락들을 처음 자리에서 끝 자리로 여러 번에 나눠 옮긴다 */
 const dragTouches = async (page: Page, from: TouchPoint[], to: TouchPoint[]): Promise<void> => {
   const session = await page.context().newCDPSession(page);
   const STEPS = 8;
-  await sendTouch(session, "touchStart", from);
+  await sendTouch(session, { type: "touchStart", points: from });
   for (let step = 1; step <= STEPS; step += 1) {
-    await sendTouch(
-      session,
-      "touchMove",
-      from.map((point, index) => {
+    await sendTouch(session, {
+      type: "touchMove",
+      points: from.map((point, index) => {
         const target = to[index];
         if (!target) throw new Error("시작점과 끝점의 손가락 수가 다르다");
         return { x: point.x + ((target.x - point.x) * step) / STEPS, y: point.y + ((target.y - point.y) * step) / STEPS };
       }),
-    );
+    });
   }
-  await sendTouch(session, "touchEnd", []);
+  await sendTouch(session, { type: "touchEnd", points: [] });
   await session.detach();
 };
 
@@ -222,20 +244,34 @@ test.describe("기록 사진 크게 보기", () => {
     const center = { x: before.x + before.width / 2, y: before.y + before.height / 2 };
     const session = await page.context().newCDPSession(page);
 
-    // Act: 첫 손가락을 왼쪽으로 빠르게 끌다가 두 번째 손가락을 대고 벌린다
-    await sendTouch(session, "touchStart", [{ x: center.x + 40, y: center.y }]);
-    for (let step = 1; step <= 4; step += 1) await sendTouch(session, "touchMove", [{ x: center.x + 40 - step * 15, y: center.y }]);
-    await sendTouch(session, "touchStart", [
-      { x: center.x - 20, y: center.y },
-      { x: center.x + 60, y: center.y },
-    ]);
-    for (let step = 1; step <= 8; step += 1) {
-      await sendTouch(session, "touchMove", [
-        { x: center.x - 20 - step * 10, y: center.y },
-        { x: center.x + 60 + step * 10, y: center.y },
-      ]);
+    // Act: 첫 손가락을 왼쪽으로 10ms마다 15px씩(1.5px/ms) 빠르게 끌다가 두 번째 손가락을 대고 벌린다.
+    // 이벤트 시각을 정해 보낸다. 실제 간격을 쓰면 많이 돌려 느려질 때 빠르게 끈 경우를 확인하지 못한다(#589)
+    const toEventTime = startEventClock();
+    await sendTouch(session, { type: "touchStart", points: [{ x: center.x + 40, y: center.y }], timestamp: toEventTime(0) });
+    for (let step = 1; step <= 4; step += 1) {
+      await page.waitForTimeout(FRAME_MS);
+      await sendTouch(session, { type: "touchMove", points: [{ x: center.x + 40 - step * 15, y: center.y }], timestamp: toEventTime(step * 10) });
     }
-    await sendTouch(session, "touchEnd", []);
+    await sendTouch(session, {
+      type: "touchStart",
+      points: [
+        { x: center.x - 20, y: center.y },
+        { x: center.x + 60, y: center.y },
+      ],
+      timestamp: toEventTime(50),
+    });
+    for (let step = 1; step <= 8; step += 1) {
+      await page.waitForTimeout(FRAME_MS);
+      await sendTouch(session, {
+        type: "touchMove",
+        points: [
+          { x: center.x - 20 - step * 10, y: center.y },
+          { x: center.x + 60 + step * 10, y: center.y },
+        ],
+        timestamp: toEventTime(50 + step * 10),
+      });
+    }
+    await sendTouch(session, { type: "touchEnd", points: [], timestamp: toEventTime(140) });
     await session.detach();
 
     // Assert
@@ -273,13 +309,13 @@ test.describe("기록 사진 크게 보기", () => {
     const session = await page.context().newCDPSession(page);
 
     // Act: 40px을 천천히 내린 뒤 잠깐 멈췄다 놓는다
-    await sendTouch(session, "touchStart", [start]);
+    await sendTouch(session, { type: "touchStart", points: [start] });
     for (let step = 1; step <= 8; step += 1) {
-      await sendTouch(session, "touchMove", [{ x: start.x, y: start.y + step * 5 }]);
+      await sendTouch(session, { type: "touchMove", points: [{ x: start.x, y: start.y + step * 5 }] });
       await page.waitForTimeout(30);
     }
     await page.waitForTimeout(200);
-    await sendTouch(session, "touchEnd", []);
+    await sendTouch(session, { type: "touchEnd", points: [] });
     await session.detach();
 
     // Assert
@@ -311,11 +347,16 @@ test.describe("기록 사진 크게 보기", () => {
     const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     const session = await page.context().newCDPSession(page);
 
-    // Act
-    await sendTouch(session, "touchStart", [start]);
-    await sendTouch(session, "touchMove", [{ x: start.x + 3, y: start.y + 1 }]);
-    for (let step = 1; step <= 8; step += 1) await sendTouch(session, "touchMove", [{ x: start.x + 3 + step, y: start.y + 1 + step * 20 }]);
-    await sendTouch(session, "touchEnd", []);
+    // Act: 10ms마다 20px씩(2px/ms) 빠르게 내린다. 이벤트 시각을 정해 보내 많이 돌려 느려져도 빠르기가 같다(#589)
+    const toEventTime = startEventClock();
+    await sendTouch(session, { type: "touchStart", points: [start], timestamp: toEventTime(0) });
+    await page.waitForTimeout(FRAME_MS);
+    await sendTouch(session, { type: "touchMove", points: [{ x: start.x + 3, y: start.y + 1 }], timestamp: toEventTime(10) });
+    for (let step = 1; step <= 8; step += 1) {
+      await page.waitForTimeout(FRAME_MS);
+      await sendTouch(session, { type: "touchMove", points: [{ x: start.x + 3 + step, y: start.y + 1 + step * 20 }], timestamp: toEventTime(10 + step * 10) });
+    }
+    await sendTouch(session, { type: "touchEnd", points: [], timestamp: toEventTime(100) });
     await session.detach();
 
     // Assert
