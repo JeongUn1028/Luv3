@@ -45,7 +45,6 @@ const MemberSection = async () => {
         비밀번호 바꾸기
         <ChevronRightIcon className="size-[18px] text-ink-sub" />
       </Link>
-      <LogoutButton />
     </section>
   );
 };
@@ -138,7 +137,6 @@ const SettingsPage = () => (
             <SkeletonBlock className="h-5 w-10 rounded-[4px]" />
             <SkeletonBlock className="mt-2 h-[51px] rounded-[10px]" />
             <SkeletonBlock className="mt-3 h-[51px] rounded-[10px]" />
-            <SkeletonBlock className="mt-3 h-[51px] rounded-[10px]" />
           </SkeletonArea>
         }
       >
@@ -156,6 +154,10 @@ const SettingsPage = () => (
       </LoadingSuspense>
       <PhotoSection />
       <AppSection />
+      {/* 계정 칸 바로 아래에 두면 아래 설정을 보러 내려가다 누르기 쉬워 맨 아래에 둔다(#598). 세션 없이 그릴 수 있어 Suspense 밖에 둔다 */}
+      <div className="mt-8">
+        <LogoutButton />
+      </div>
     </div>
   </PageShell>
 );
