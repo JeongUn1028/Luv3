@@ -14,6 +14,7 @@ import {
   returnToFailedTodoForm,
 } from "./support/actions";
 import { createTestName } from "./support/names";
+import { readViewTransitionClasses, recordViewTransitionClasses } from "./support/motion";
 
 const [, , TODO] = E2E_TODOS;
 
@@ -21,6 +22,18 @@ const getDialog = (page: Page): Locator => page.getByRole("dialog", { name: "다
 
 /** 앱을 오래 켜 둔 사이 세션이 끊긴 상태를 만든다 */
 const dropSession = (page: Page): Promise<void> => page.context().clearCookies();
+
+/**
+ * 목록에서 연 하고 싶은 것 폼에서 저장을 눌러 다시 로그인 창을 띄운다. 저장은 응답을 기다리지 않고 목록으로 돌아가는데(#345),
+ * 느리면 창이 먼저 뜨고 돌아가는 화면 전환이 뒤에 온다. 전환 도중에 적는 경우는 위의 #591 테스트가 따로 확인하므로,
+ * 여기서는 전환이 화면을 바꿀 때까지 기다려 테스트가 전환 시점에 따라 다른 길을 타지 않게 한다(#526과 같은 방식)
+ */
+const saveTodoUntilSessionDialog = async (page: Page): Promise<void> => {
+  await recordViewTransitionClasses(page);
+  await getSaveButton(page).click();
+  await expect(getDialog(page)).toBeVisible();
+  await expect.poll(() => readViewTransitionClasses(page)).toContain("main:nav-back");
+};
 
 const getMemberPassword = (): string => {
   const password = process.env.E2E_MEMBER_PASSWORD;
@@ -35,7 +48,104 @@ const signInAgain = async (page: Page, password: string, email: string = E2E_MEM
   await dialog.getByRole("button", { name: "로그인" }).click();
 };
 
+/**
+ * 다음 뒤로 돌아가는 화면 전환(`nav-back`)을 화면을 바꾸기 직전(`startViewTransition`에 넘긴 update 앞)에서 붙든다. 돌려준 함수로 놓는다.
+ * 느린 기기에서 한두 프레임 동안 생기는 틈을 테스트가 일부러 길게 만든다(#591). 다른 전환은 붙들지 않고 그대로 보낸다
+ */
+const holdNextViewTransition = async (page: Page): Promise<{ waitUntilHeld: () => Promise<void>; release: () => Promise<void> }> => {
+  await page.evaluate(() => {
+    const state = window as unknown as { isViewTransitionHeld?: boolean; releaseViewTransition?: () => void };
+    const startViewTransition = document.startViewTransition.bind(document);
+    const holdingStart: Document["startViewTransition"] = (callbackOptions) => {
+      const isBack = typeof callbackOptions === "object" && (callbackOptions.types ?? []).includes("nav-back");
+      if (!isBack) return startViewTransition(callbackOptions);
+      document.startViewTransition = startViewTransition;
+      const update = callbackOptions.update;
+      const held = new Promise<void>((resolve) => {
+        state.releaseViewTransition = resolve;
+      });
+      return startViewTransition({
+        ...callbackOptions,
+        update: async () => {
+          state.isViewTransitionHeld = true;
+          await held;
+          await update?.();
+        },
+      });
+    };
+    document.startViewTransition = holdingStart;
+  });
+  return {
+    waitUntilHeld: () => expect.poll(() => page.evaluate(() => (window as unknown as { isViewTransitionHeld?: boolean }).isViewTransitionHeld)).toBe(true),
+    release: () => page.evaluate(() => (window as unknown as { releaseViewTransition?: () => void }).releaseViewTransition?.()),
+  };
+};
+
+/**
+ * 앱이 다음에 부르는 `history.go`(뒤로 돌아가기)를 붙들었다가 `release`로 보낸다.
+ * 느린 기기에서는 저장 실패로 창이 먼저 뜨고 돌아가는 전환이 뒤에 오는데, 그 순서를 테스트가 만든다(#591).
+ * 앱은 뒤로 버튼을 누른 뒤 1초 안에 시작된 되돌아가기에만 뒤로 움직임을 붙이므로, 붙든 동안 흐른 시간은 앱의 시계에서 뺐다가
+ * `restoreClock`으로 되돌린다. 그래야 창이 늦게 떠도 실제 앱처럼 뒤로 움직임이 붙는다
+ */
+const holdNextHistoryGo = async (page: Page): Promise<{ release: () => Promise<void>; restoreClock: () => Promise<void> }> => {
+  await page.evaluate(() => {
+    const state = window as unknown as { releaseHistoryGo?: () => void; restoreClock?: () => void };
+    const go = history.go.bind(history);
+    const realNow = Date.now.bind(Date);
+    history.go = (delta?: number) => {
+      history.go = go;
+      const heldAt = realNow();
+      state.releaseHistoryGo = () => {
+        const heldFor = realNow() - heldAt;
+        Date.now = () => realNow() - heldFor;
+        state.restoreClock = () => {
+          Date.now = realNow;
+        };
+        go(delta);
+      };
+    };
+  });
+  return {
+    release: async () => {
+      const isReleased = await page.evaluate(() => {
+        const release = (window as unknown as { releaseHistoryGo?: () => void }).releaseHistoryGo;
+        release?.();
+        return release !== undefined;
+      });
+      if (!isReleased) throw new Error("앱이 history.go로 돌아가지 않았습니다. 저장 뒤 돌아가는 길이 바뀌었는지 확인해 주세요.");
+    },
+    restoreClock: () => page.evaluate(() => (window as unknown as { restoreClock?: () => void }).restoreClock?.()),
+  };
+};
+
 test.describe("쓰는 중에 로그인이 풀리면", () => {
+  test("돌아가는 화면 전환이 화면을 바꾸기 전에 다시 로그인 창에 적어도 적은 값으로 로그인한다", async ({ page }) => {
+    // Arrange: 목록에서 연 폼은 저장하면 응답을 기다리지 않고 목록으로 돌아가고(#345), 저장이 실패하면 다시 로그인 창이 뜬다.
+    // 느린 기기에서는 창이 먼저 뜨고 돌아가는 전환이 뒤에 오므로 그 순서를 만들고, 전환을 화면을 바꾸기 직전에 붙든다
+    await openNewTodoFromList(page);
+    await page.locator("main").getByRole("textbox").locator("visible=true").fill("E2E 저장하지 않는 전환 중 입력");
+    await dropSession(page);
+    const goBack = await holdNextHistoryGo(page);
+    const transition = await holdNextViewTransition(page);
+    await getSaveButton(page).click();
+    const dialog = getDialog(page);
+    await expect(dialog.getByLabel("이메일")).toBeVisible();
+    await goBack.release();
+    await transition.waitUntilHeld();
+    await goBack.restoreClock();
+
+    // Act: 전환이 화면을 바꾸기 전에 이메일을 적고, 화면이 바뀐 뒤 비밀번호를 적어 로그인한다
+    await dialog.getByLabel("이메일").fill(E2E_MEMBER.email);
+    await transition.release();
+    await expect(page.getByText(TODO.content).locator("visible=true")).toBeVisible();
+    await dialog.getByLabel("비밀번호").fill(getMemberPassword());
+    await dialog.getByRole("button", { name: "로그인" }).click();
+
+    // Assert: 칸에 보이던 이메일이 비었다고 막지 않고 로그인한다
+    await expect(dialog.getByLabel("이메일")).toHaveValue(E2E_MEMBER.email);
+    await expect(dialog).toBeHidden();
+  });
+
   test("하고 싶은 것을 저장할 때 다시 로그인하면 적은 내용이 남아 있고 그대로 저장된다", async ({ page }, testInfo) => {
     // Arrange
     const content = createTestName("E2E 세션", testInfo);
@@ -46,10 +156,11 @@ test.describe("쓰는 중에 로그인이 풀리면", () => {
       await dropSession(page);
 
       // Act: 먼저 틀린 비밀번호로 시도한다
-      await getSaveButton(page).click();
-      await expect(getDialog(page)).toBeVisible();
+      await saveTodoUntilSessionDialog(page);
       await signInAgain(page, "wrong-password");
       await expect(getDialog(page).getByRole("alert")).toContainText("맞지 않아요");
+      await expect(getDialog(page).getByLabel("비밀번호")).toHaveValue("");
+      await expect(getDialog(page).getByLabel("이메일")).toHaveValue(E2E_MEMBER.email);
       await signInAgain(page, getMemberPassword());
       await expect(getDialog(page)).toBeHidden();
 
@@ -89,9 +200,8 @@ test.describe("쓰는 중에 로그인이 풀리면", () => {
     await openNewTodoFromList(page);
     await page.locator("main").getByRole("textbox").locator("visible=true").fill("E2E 저장하지 않는 할 일");
     await dropSession(page);
-    await getSaveButton(page).click();
+    await saveTodoUntilSessionDialog(page);
     const dialog = getDialog(page);
-    await expect(dialog).toBeVisible();
     const emailField = dialog.getByLabel("이메일");
     const passwordField = dialog.getByLabel("비밀번호");
     let signInRequestCount = 0;
@@ -246,10 +356,9 @@ test("허용목록 밖 계정으로 다시 로그인하면 알리고 로그아�
     await openNewTodoFromList(page);
     await page.locator("main").getByRole("textbox").locator("visible=true").fill("E2E 저장되지 않는 항목");
     await dropSession(page);
-    await getSaveButton(page).click();
+    await saveTodoUntilSessionDialog(page);
 
     // Act
-    await expect(getDialog(page)).toBeVisible();
     await signInAgain(page, password, email);
 
     // Assert

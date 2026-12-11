@@ -31,8 +31,9 @@ interface SessionLostFormProps {
 const SessionLostForm = ({ isPending, onPendingChange, onClose }: SessionLostFormProps): ReactElement => {
   const emailId = useId();
   const passwordId = useId();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  // 칸 값은 상태에 담지 않고 로그인을 누를 때 칸에서 읽는다. 창은 저장 실패로 뜨고 그 뒤 돌아가는 화면 전환이 오는데,
+  // 전환이 화면을 바꾸기 전에 적은 글자는 상태에 들어가지 못해, 칸을 상태에 묶으면 다음에 다시 그릴 때 지워진다(#591)
+  const passwordRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string>();
   const [errors, setErrors] = useState<SignInErrors>({});
   // 빈칸을 모두 채우면 로그인을 다시 누르기 전이라도 안내를 지운다(로그인 화면과 같다)
@@ -41,6 +42,9 @@ const SessionLostForm = ({ isPending, onPendingChange, onClose }: SessionLostFor
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isPending) return;
+    const fields = new FormData(event.currentTarget);
+    const email = String(fields.get("email") ?? "");
+    const password = String(fields.get("password") ?? "");
     // 로그인 화면(#555)처럼 칸 오류와 창 안내를 함께 보여 주고 첫 빈칸으로 초점을 옮긴다(#576)
     if (showInvalidFields({ form: event.currentTarget, errors: validateSignIn({ email, password }), setErrors, setNotice: setMessage })) return;
     onPendingChange(true);
@@ -52,7 +56,7 @@ const SessionLostForm = ({ isPending, onPendingChange, onClose }: SessionLostFor
       onClose();
       return;
     }
-    setPassword("");
+    if (passwordRef.current) passwordRef.current.value = "";
     setMessage(failure);
   };
 
@@ -65,12 +69,9 @@ const SessionLostForm = ({ isPending, onPendingChange, onClose }: SessionLostFor
         type="email"
         autoComplete="username"
         required
-        value={email}
+        name="email"
         error={errors.email}
-        onChange={(value) => {
-          setEmail(value);
-          setErrors((current) => clearError(current, "email"));
-        }}
+        onChange={() => setErrors((current) => clearError(current, "email"))}
         isInDialog
       />
       <TextField
@@ -79,12 +80,10 @@ const SessionLostForm = ({ isPending, onPendingChange, onClose }: SessionLostFor
         type="password"
         autoComplete="current-password"
         required
-        value={password}
+        name="password"
+        ref={passwordRef}
         error={errors.password}
-        onChange={(value) => {
-          setPassword(value);
-          setErrors((current) => clearError(current, "password"));
-        }}
+        onChange={() => setErrors((current) => clearError(current, "password"))}
         isInDialog
         className="mt-4"
       />
