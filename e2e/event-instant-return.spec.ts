@@ -3,7 +3,7 @@ import type { Locator, Page, Route } from "@playwright/test";
 import { CALENDAR_PATH } from "@/lib/calendar/month";
 import { getSubmitButton, openEventEditFromCalendar } from "./support/actions";
 import { pickDate } from "./support/date-picker";
-import { readAnimations, recordAnimations } from "./support/motion";
+import { readViewTransitionClasses, recordViewTransitionClasses } from "./support/motion";
 import { createDisposableEvent, deleteEventsByTitle } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
 import { createTestName } from "./support/names";
@@ -185,42 +185,42 @@ test("하루짜리 일정을 고쳐 저장하면 캘린더로 바로 돌아가 �
 });
 
 test.describe("움직임", () => {
-  test.use({ contextOptions: { reducedMotion: "no-preference" } });
-
-  test("일정을 저장하고 돌아갈 때 뒤로 버튼을 누른 것처럼 왼쪽에서 밀려 들어온다", async ({ page }, testInfo) => {
+  test("일정을 저장하고 돌아가면 뒤로 버튼을 누른 것처럼 돌아간 화면에 뒤로 가기 움직임(왼쪽에서 밀려 들어옴)을 붙인다", async ({ page }, testInfo) => {
     // Arrange
     const title = createTestName("E2E 일정 돌아가는 움직임", testInfo);
     await openNewFormFromCalendar(page, toDay(19));
     await getTitleField(page).fill(title);
-    await recordAnimations(page);
+    // 움직임 이벤트 대신 앱이 요청한 움직임을 본다. 테스트용 Chrome이 가끔 전환을 움직임 없이 끝내기 때문이다(#578)
+    await recordViewTransitionClasses(page);
 
     try {
       // Act
       await getSubmitButton(page).tap();
       await page.waitForURL(`**${CALENDAR_PATH}?*`);
 
-      // Assert
-      await expect.poll(() => readAnimations(page)).toContain("screen-slide-in");
+      // Assert: 하단 탭만이 아니라 캘린더 내용 영역에 붙는다
+      await expect.poll(() => readViewTransitionClasses(page)).toContain("main:nav-back");
     } finally {
       await deleteEventsByTitle(title);
     }
   });
 
-  test("다른 달로 옮길 때도 같은 움직임으로 들어온다", async ({ page }, testInfo) => {
+  test("다른 달로 옮겨 저장하면 같은 뒤로 가기 움직임을 붙인다", async ({ page }, testInfo) => {
     // Arrange
     const title = createTestName("E2E 다른 달 움직임", testInfo);
     await openNewFormFromCalendar(page, toDay(20));
     await getTitleField(page).fill(title);
     await pickDate(page, "#event-date", "2037-06-04");
-    await recordAnimations(page);
+    // 움직임 이벤트 대신 앱이 요청한 움직임을 본다. 테스트용 Chrome이 가끔 전환을 움직임 없이 끝내기 때문이다(#578)
+    await recordViewTransitionClasses(page);
 
     try {
       // Act
       await getSubmitButton(page).tap();
       await page.waitForURL(`**${CALENDAR_PATH}?month=2037-06*`);
 
-      // Assert
-      await expect.poll(() => readAnimations(page)).toContain("screen-slide-in");
+      // Assert: 하단 탭만이 아니라 캘린더 내용 영역에 붙는다
+      await expect.poll(() => readViewTransitionClasses(page)).toContain("main:nav-back");
     } finally {
       await deleteEventsByTitle(title);
     }

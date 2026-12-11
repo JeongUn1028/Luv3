@@ -7,6 +7,7 @@ import { createDisposableRecord, createDisposableTodo, renameRecord } from "./su
 import { expect, getScrollArea, openScreen, test } from "./support/test";
 import { getTab, getVisibleLink } from "./support/actions";
 import { createTestName } from "./support/names";
+import { readViewTransitionClasses, recordViewTransitionClasses } from "./support/motion";
 
 const DETAIL_PATH = `/dates/${PHOTO_RECORD.id}`;
 
@@ -29,27 +30,22 @@ const scrollTo = (page: Page, top: number): Promise<void> =>
 const getScrollTop = (page: Page): Promise<number> =>
   getScrollArea(page).locator("visible=true").evaluate((element) => element.scrollTop);
 
-/** 다음 이동 동안 프레임마다 뼈대가 보였는지와 화면 전환 움직임을 모은다 */
+/** 다음 이동 동안 프레임마다 뼈대가 보였는지 모은다 */
 const startWatching = (page: Page): Promise<void> =>
   page.evaluate(() => {
-    const seen = { skeleton: false, animations: [] as string[] };
+    const seen = { skeleton: false };
     const sample = () => {
       // 뼈대만 "불러오는 중이에요"를 알린다. 댓글 남김 안내처럼 다른 화면 읽기용 알림도 role="status"를 쓴다
       const statuses = [...document.querySelectorAll<HTMLElement>('main [role="status"]')];
       if (statuses.some((element) => element.offsetParent !== null && element.textContent?.includes("불러오는 중이에요"))) seen.skeleton = true;
-      for (const animation of document.getAnimations()) {
-        const { pseudoElement } = animation.effect as KeyframeEffect;
-        const name = (animation as CSSAnimation).animationName;
-        if (pseudoElement?.startsWith("::view-transition-new") && !seen.animations.includes(name)) seen.animations.push(name);
-      }
       requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);
     Object.assign(window, { seenWhileWatching: seen });
   });
 
-const getWatched = (page: Page): Promise<{ skeleton: boolean; animations: string[] }> =>
-  page.evaluate(() => (window as unknown as { seenWhileWatching: { skeleton: boolean; animations: string[] } }).seenWhileWatching);
+const getWatched = (page: Page): Promise<{ skeleton: boolean }> =>
+  page.evaluate(() => (window as unknown as { seenWhileWatching: { skeleton: boolean } }).seenWhileWatching);
 
 const openDetailFromList = async (page: Page): Promise<void> => {
   await openScreen(page, RECORDS_PATH, getVisibleLink(page, DETAIL_PATH));
@@ -263,36 +259,41 @@ test.describe("뒤로 버튼", () => {
     expect(await getHistoryIndex(page)).toBe(indexOnForm - 1);
   });
 
+  // 움직임 이벤트 대신 앱이 요청한 움직임을 본다. 테스트용 Chrome이 가끔 전환을 움직임 없이 끝내, 움직임 이벤트로 재면
+  // 있어야 하는 쪽은 앱이 맞아도 실패하고 없어야 하는 쪽은 앱이 틀려도 통과한다(#578, #584)
   test.describe("움직임", () => {
     test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
-    test("뒤로 버튼으로 돌아오면 왼쪽에서 밀려 들어온다", async ({ page }) => {
+    test("뒤로 버튼으로 돌아오면 돌아온 화면에 뒤로 가기 움직임(왼쪽에서 밀려 들어옴)을 붙인다", async ({ page }) => {
       // Arrange
       await openDetailFromList(page);
-      await startWatching(page);
+      await recordViewTransitionClasses(page);
 
       // Act
       await getBackButton(page).tap();
       await page.waitForURL(`**${RECORDS_PATH}`);
       await expect(getVisibleLink(page, DETAIL_PATH)).toBeVisible();
 
-      // Assert
-      await expect.poll(async () => (await getWatched(page)).animations).toContain("screen-slide-in");
+      // Assert: 하단 탭만이 아니라 목록 내용 영역에 붙는다
+      await expect.poll(() => readViewTransitionClasses(page)).toContain("main:nav-back");
     });
 
-    test("브라우저 뒤로 가기(iOS 가장자리 밀기)로 돌아오면 앱이 움직임을 더하지 않는다", async ({ page }) => {
+    test("브라우저 뒤로 가기(iOS 가장자리 밀기)로 돌아오면 앱이 움직임을 붙이지 않는다", async ({ page }) => {
       // Arrange
       await openDetailFromList(page);
-      await startWatching(page);
+      await recordViewTransitionClasses(page);
 
       // Act
       await page.goBack();
       await page.waitForURL(`**${RECORDS_PATH}`);
       await expect(getVisibleLink(page, DETAIL_PATH)).toBeVisible();
+      // 되돌아간 뒤 300ms에 도는 다시 불러오기(HistoryReturn.tsx)처럼 늦게 시작하는 전환까지 기록되게 기다린다
       await page.waitForTimeout(400);
 
-      // Assert
-      expect((await getWatched(page)).animations).not.toContain("screen-slide-in");
+      // Assert: React는 popstate 안의 첫 전환을 화면 전환 없이 바로 그리므로 대개 기록이 비고, 화면 전환이 일어나도
+      // 이동 종류가 없어 어느 요소에도 앞뒤·탭 움직임 클래스가 붙지 않는다(HistoryReturn.tsx, instrumentation-client.ts).
+      // 기록 장치가 전환을 잡는지는 바로 위 뒤로 버튼 테스트가 확인한다
+      expect((await readViewTransitionClasses(page)).filter((entry) => entry.includes(":nav-"))).toEqual([]);
     });
 
     test("지금 탭을 다시 누르면 맨 위로 부드럽게 올라간다", async ({ page }) => {
