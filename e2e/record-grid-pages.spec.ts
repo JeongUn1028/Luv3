@@ -4,7 +4,7 @@ import { returnToApp } from "./support/actions";
 import { createDisposableRecords, getRecordIdsByTitle, renameRecord } from "./support/seed";
 import { expect, getScrollArea, openScreen, test } from "./support/test";
 
-/** 한 묶음(60개)보다 많게 만든다. 2000년 1월 1일부터 하루씩이라 1·2·3월에 걸친다 */
+/** 한 묶음(60개)보다 많게 만든다. 2000년 1월 1일부터 하루씩이라 1·2·3월에 걸치고, 묶음 둘 이상에 나뉜다 */
 const RECORD_COUNT = 65;
 const MINUTE_MS = 60_000;
 
@@ -29,7 +29,8 @@ const isGridNextPage = (url: URL): boolean =>
   url.pathname === "/api/records/search" && url.searchParams.has("beforeId") && !url.searchParams.has("q") && !url.searchParams.has("tag");
 
 test.describe("기록 탭 그리드 나눠 받기", () => {
-  test("처음에는 최근 기록만 받고, 내리면 다음 묶음을 이어 붙여 달 머리글이 한 번씩만 나온다", async ({ page }) => {
+  // 한 해 안은 달 구분 없이 잇고 해가 바뀌는 곳에만 연도 줄을 둔다(#611). 묶음 경계가 2000년 안에 걸려도 줄은 한 번이다
+  test("처음에는 최근 기록만 받고, 내리면 다음 묶음을 이어 붙여 연도 줄이 한 번만 나오고 달 머리글은 없다", async ({ page }) => {
     // Arrange
     const prefix = createPrefix();
     const deleteRecords = await createDisposableRecords({ count: RECORD_COUNT, titlePrefix: prefix });
@@ -44,9 +45,8 @@ test.describe("기록 탭 그리드 나눠 받기", () => {
 
       // Assert
       await expect(page.getByRole("link", { name: new RegExp(`${prefix} \\d+,`) })).toHaveCount(RECORD_COUNT);
-      for (const month of ["2000 · 01", "2000 · 02", "2000 · 03"]) {
-        await expect(page.getByRole("heading", { name: month, exact: true })).toHaveCount(1);
-      }
+      await expect(page.getByRole("heading", { name: "2000", exact: true })).toHaveCount(1);
+      await expect(page.getByRole("heading", { name: /^2000 · / })).toHaveCount(0);
     } finally {
       await deleteRecords();
     }

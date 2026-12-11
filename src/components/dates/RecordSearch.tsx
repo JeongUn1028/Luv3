@@ -19,6 +19,8 @@ interface RecordSearchProps {
   refreshKey: string;
   /** 태그 줄. 많이 쓴 순서로 서버가 센 것이다 */
   tags: string[];
+  /** 올해(YYYY). 결과 그리드의 연도 줄을 정한다(#611) */
+  currentYear: string;
   /** 고른 태그. 전체면 undefined */
   tag: string | undefined;
 }
@@ -42,9 +44,9 @@ const getSearchingClassName = (isSearching: boolean): string => `motion-safe:tra
  * 찾기는 서버가 한다(#273). 검색어와 태그가 모두 비면 받아 둔 그리드(`grid`)를 그대로 보여 주고 이어 받는다.
  * 앱 복귀·뒤로 가기로 화면을 새로 받아도 기록이 그대로면(판 번호가 같으면) 이어 받은 결과와 스크롤 위치를 지킨다.
  *
- * @example <RecordSearch grid={grid} refreshKey={firstPage.version} tags={tags} tag="카페" />
+ * @example <RecordSearch grid={grid} refreshKey={firstPage.version} tags={tags} tag="카페" currentYear="2026" />
  */
-export const RecordSearch = ({ grid, refreshKey, tags, tag }: RecordSearchProps): ReactElement => {
+export const RecordSearch = ({ grid, refreshKey, tags, tag, currentYear }: RecordSearchProps): ReactElement => {
   const [query, setQuery] = useState("");
   const [searchedQuery, setSearchedQuery] = useState("");
   const [shownTag, setShownTag] = useState(tag);
@@ -156,7 +158,7 @@ export const RecordSearch = ({ grid, refreshKey, tags, tag }: RecordSearchProps)
           ) : (
             (shownTiles.length > 0 || grid.items.length === 0) && (
               <div aria-busy={isSearching} className={`flex flex-1 flex-col ${getSearchingClassName(isSearching)}`}>
-                <AlbumGrid tiles={shownTiles} />
+                <AlbumGrid tiles={shownTiles} currentYear={currentYear} />
               </div>
             )
           )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPeriodMonthDay, groupByMonth, toAlbumTiles, toLatestRecord, toTagSuggestions, type AlbumRow, type AlbumTile } from "./album";
+import { formatPeriodMonthDay, formatPeriodWithYear, groupByYear, toAlbumTiles, toLatestRecord, toTagSuggestions, type AlbumRow, type AlbumTile } from "./album";
 
 const tile = (overrides: Partial<AlbumTile>): AlbumTile => ({
   id: "r",
@@ -11,23 +11,64 @@ const tile = (overrides: Partial<AlbumTile>): AlbumTile => ({
   ...overrides,
 });
 
-describe("groupByMonth", () => {
-  it("최신 달부터 묶고, 달 안에서는 받은 순서(최신순)를 지킨다", () => {
-    const months = groupByMonth([
-      tile({ id: "a", date: "2026-11-02" }),
-      tile({ id: "b", date: "2026-11-01" }),
-      tile({ id: "c", date: "2026-10-31" }),
-      tile({ id: "d", date: "2025-11-30" }),
+// 달마다 나누면 기록이 홀수인 달마다 줄 오른쪽이 비어, 한 해 안은 이어 보이고 해가 바뀌는 곳에만 연도 줄을 둔다(#611)
+describe("groupByYear", () => {
+  const toSummary = (years: ReturnType<typeof groupByYear>) => years.map(({ year, hasYearLine, tiles }) => [year, hasYearLine, tiles.map(({ id }) => id)]);
+
+  it("한 해 안은 달이 달라도 한 묶음이고, 받은 순서(최신순)를 지킨다", () => {
+    const years = groupByYear(
+      [tile({ id: "a", date: "2026-12-10" }), tile({ id: "b", date: "2026-11-15" }), tile({ id: "c", date: "2026-10-04" })],
+      "2026",
+    );
+    expect(toSummary(years)).toEqual([["2026", false, ["a", "b", "c"]]]);
+  });
+
+  it("맨 앞이 올해면 연도 줄 없이 두고, 해가 바뀌는 곳부터 연도 줄을 둔다", () => {
+    const years = groupByYear(
+      [tile({ id: "a", date: "2026-12-10" }), tile({ id: "b", date: "2025-12-24" }), tile({ id: "c", date: "2025-01-03" }), tile({ id: "d", date: "2023-05-05" })],
+      "2026",
+    );
+    expect(toSummary(years)).toEqual([
+      ["2026", false, ["a"]],
+      ["2025", true, ["b", "c"]],
+      ["2023", true, ["d"]],
     ]);
-    expect(months.map(({ key, label, tiles }) => [key, label, tiles.map(({ id }) => id)])).toEqual([
-      ["2026-11", "2026 · 11", ["a", "b"]],
-      ["2026-10", "2026 · 10", ["c"]],
-      ["2025-11", "2025 · 11", ["d"]],
+  });
+
+  it("올해 기록이 없으면 맨 앞 묶음에도 연도 줄을 둔다", () => {
+    const years = groupByYear([tile({ id: "a", date: "2025-12-24" }), tile({ id: "b", date: "2024-03-01" })], "2026");
+    expect(toSummary(years)).toEqual([
+      ["2025", true, ["a"]],
+      ["2024", true, ["b"]],
+    ]);
+  });
+
+  it("이어 받은 묶음이 같은 해로 이어지면 연도 줄은 한 번만 나온다", () => {
+    const firstPage = [tile({ id: "a", date: "2026-01-02" }), tile({ id: "b", date: "2025-12-30" })];
+    const nextPage = [tile({ id: "c", date: "2025-12-29" }), tile({ id: "d", date: "2025-06-01" })];
+    expect(toSummary(groupByYear([...firstPage, ...nextPage], "2026"))).toEqual([
+      ["2026", false, ["a"]],
+      ["2025", true, ["b", "c", "d"]],
     ]);
   });
 
   it("기록이 없으면 빈 배열이다", () => {
-    expect(groupByMonth([])).toEqual([]);
+    expect(groupByYear([], "2026")).toEqual([]);
+  });
+});
+
+// 그리드 칸은 월.일만 보여 주므로, 화면 읽기에서는 이름에 연도를 넣어 어느 해 기록인지 알린다(#611)
+describe("formatPeriodWithYear", () => {
+  it("하루짜리는 연.월.일이다", () => {
+    expect(formatPeriodWithYear({ date: "2026-11-02", endDate: undefined })).toBe("2026.11.02");
+  });
+
+  it("같은 해 기간은 끝 날짜의 연도를 뺀다", () => {
+    expect(formatPeriodWithYear({ date: "2026-10-31", endDate: "2026-11-02" })).toBe("2026.10.31–11.02");
+  });
+
+  it("해가 바뀌는 기간은 끝 날짜에도 연도를 쓴다", () => {
+    expect(formatPeriodWithYear({ date: "2025-12-30", endDate: "2026-01-02" })).toBe("2025.12.30–2026.01.02");
   });
 });
 

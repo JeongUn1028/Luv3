@@ -80,7 +80,7 @@ describe("getDefaultSelectedDate", () => {
 });
 
 describe("표기", () => {
-  it("달 제목은 앨범과 같은 2026 · 11", () => {
+  it("달 제목은 2026 · 11 모양이다", () => {
     expect(formatMonthTitle("2026-11")).toBe("2026 · 11");
   });
 

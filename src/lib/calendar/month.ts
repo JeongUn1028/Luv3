@@ -89,7 +89,7 @@ export const getDefaultSelectedDate = (
 };
 
 /**
- * 달 제목. 앨범 그리드와 같은 표기다.
+ * 달 제목: "2026 · 11".
  *
  * @example formatMonthTitle("2026-11") // "2026 · 11"
  */
