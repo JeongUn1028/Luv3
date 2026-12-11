@@ -5,12 +5,13 @@ import { Suspense, useSyncExternalStore, type ReactElement } from "react";
 import { CloseIcon, SearchIcon } from "@/components/icons";
 import { SCREEN_HEADER_ICON_CLASS_NAME } from "@/components/ScreenHeader";
 import { RECORDS_PATH } from "@/lib/dates/album";
-import { parseRecordFilter, recordsLoadFailedCount, toRecordSearchHref } from "@/lib/dates/search";
+import { parseRecordFilter, recordsLoadFailedCount, requestRecordSearchFocus, toRecordSearchHref } from "@/lib/dates/search";
+import { holdKeyboardForNextField } from "@/lib/keep-focus";
 import { replaceScreenAddress } from "@/lib/navigation/screen-freshness";
 import { scrollAreaToTop } from "@/lib/navigation/scroll-memory";
 
 /**
- * 검색 칸은 내용 맨 위에 있으므로 누를 때 맨 위로 올린다.
+ * 검색 칸은 내용 맨 위에 있으므로 누를 때 맨 위로 올린다. 열 때는 검색 칸에 초점을 주어 바로 쓸 수 있게 한다(#596).
  * 기록을 불러오지 못한 오류 화면에서는 찾을 기록이 없어 열지 않는다. 이미 열려 있으면 닫을 수는 있게 둔다(#533)
  */
 const SearchToggle = (): ReactElement => {
@@ -22,7 +23,14 @@ const SearchToggle = (): ReactElement => {
   const handleClick = () => {
     if (isBlocked) return;
     scrollAreaToTop("records");
-    replaceScreenAddress(isOpen ? RECORDS_PATH : toRecordSearchHref());
+    if (isOpen) {
+      replaceScreenAddress(RECORDS_PATH);
+      return;
+    }
+    // 찾기 칸은 주소가 바뀐 뒤에 그려진다. 누르는 동안 키보드를 먼저 열어 두고, 칸이 그려지면 초점을 넘긴다(#596)
+    holdKeyboardForNextField({ label: "기록 찾기", enterKeyHint: "search" });
+    requestRecordSearchFocus();
+    replaceScreenAddress(toRecordSearchHref());
   };
 
   return (

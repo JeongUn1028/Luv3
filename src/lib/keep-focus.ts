@@ -40,3 +40,42 @@ export const runKeepingFocus = ({ button, change, neighborSelector, fallback }: 
   if (button.isConnected) button.focus();
   else (neighbor ?? fallback)?.focus();
 };
+
+/** 받을 칸이 이 안에 초점을 가져가지 않으면 잡아 둔 키보드를 닫는다(찾기가 열리지 않은 경우) */
+const KEYBOARD_HOLD_MS = 3000;
+
+interface HoldKeyboardForNextFieldParams {
+  /** 곧 초점을 받을 칸의 이름. 잠깐 초점을 가진 동안 화면 읽기 프로그램이 읽는다 */
+  label: string;
+  /** 곧 초점을 받을 칸의 키보드 Enter 키. 같게 두어 초점을 넘길 때 키보드 모양이 바뀌지 않게 한다 */
+  enterKeyHint: "search" | "done";
+}
+
+/**
+ * 누르는 동작 안에서 보이지 않는 칸에 잠깐 초점을 주어 키보드를 먼저 연다. 곧 그려질 칸이 초점을 가져가면 이 칸은 사라진다.
+ * iOS는 누르는 동작 안에서 준 초점에만 키보드를 여는데, 주소를 바꿔 그리는 칸(기록 찾기)은 누른 뒤에야 생긴다.
+ * 키보드가 열린 뒤에 옮긴 초점은 키보드를 그대로 둔다(#596).
+ *
+ * @example holdKeyboardForNextField({ label: "기록 찾기", enterKeyHint: "search" }); replaceScreenAddress(toRecordSearchHref());
+ */
+export const holdKeyboardForNextField = ({ label, enterKeyHint }: HoldKeyboardForNextFieldParams): void => {
+  const holder = document.createElement("input");
+  holder.type = "text";
+  holder.tabIndex = -1;
+  holder.enterKeyHint = enterKeyHint;
+  holder.setAttribute("aria-label", label);
+  // 보이지 않는 칸이라 자동 완성·맞춤법 막대를 띄우지 않는다. 띄우면 초점을 넘길 때 키보드가 들썩인다
+  holder.autocomplete = "off";
+  holder.spellcheck = false;
+  holder.setAttribute("autocorrect", "off");
+  holder.setAttribute("autocapitalize", "off");
+  // 화면 밖에 두면 iOS가 그 자리로 화면을 밀고, 16px보다 작으면 확대한다. 문서 맨 위(앱 틀 위쪽)에 투명하게 둔다
+  holder.style.cssText = "position:absolute;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px;";
+  holder.addEventListener("blur", () => holder.remove(), { once: true });
+  document.body.append(holder);
+  holder.focus({ preventScroll: true });
+  setTimeout(() => {
+    if (document.activeElement === holder) holder.blur();
+    else holder.remove();
+  }, KEYBOARD_HOLD_MS);
+};

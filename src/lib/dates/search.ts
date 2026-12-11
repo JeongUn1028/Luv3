@@ -40,6 +40,33 @@ export const toRecordSearchHref = (tag?: string): string => {
  */
 export const recordTagLinkCount = createExternalValue(0);
 
+/** 돋보기를 누른 뒤 이 안에 찾기가 열려야 그 요청으로 본다. 찾기는 주소만 바꿔 바로 열린다 */
+const SEARCH_FOCUS_REQUEST_TTL_MS = 3000;
+
+/** 돋보기를 누른 시각. 요청이 없으면 undefined */
+let searchFocusRequestedAt: number | undefined;
+
+/**
+ * 돋보기로 찾기를 열었다고 남긴다. 찾기 칸은 주소가 바뀐 뒤에 그려지므로, 그려질 때 이 요청을 보고 초점을 준다(#596).
+ *
+ * @example requestRecordSearchFocus();
+ */
+export const requestRecordSearchFocus = (now: number = Date.now()): void => {
+  searchFocusRequestedAt = now;
+};
+
+/**
+ * 찾기 칸이 그려질 때 초점을 줄지. 돋보기로 막 연 때만 한 번 true다.
+ * 주소로 연 찾기(상세의 태그, 새로 고침)는 태그만 보러 온 경우가 많아 키보드가 결과를 가리지 않게 초점을 주지 않는다.
+ *
+ * @example if (takeRecordSearchFocusRequest()) searchBoxRef.current?.focus();
+ */
+export const takeRecordSearchFocusRequest = (now: number = Date.now()): boolean => {
+  const requestedAt = searchFocusRequestedAt;
+  searchFocusRequestedAt = undefined;
+  return requestedAt !== undefined && now - requestedAt <= SEARCH_FOCUS_REQUEST_TTL_MS;
+};
+
 /**
  * 기록 탭에 보이는 조회 실패 문구의 수. 0보다 크면 찾을 기록이 없으므로 돋보기는 찾기를 열지 않는다(#533).
  * 다시 불러오는 사이 예전 문구와 새 문구가 잠깐 함께 있을 수 있어, 켜고 끄는 값이 아니라 수로 센다.

@@ -456,6 +456,30 @@ test.describe("기록 찾기", () => {
     }
   });
 
+  test("돋보기를 누르면 검색 칸에 초점을 주어 바로 쓸 수 있다(#596)", async ({ page }) => {
+    // Arrange
+    await openScreen(page, "/records", page.getByRole("button", { name: "기록 찾기" }));
+    const searchBox = page.getByRole("searchbox", { name: "기록 찾기" });
+
+    // Act
+    await page.getByRole("button", { name: "기록 찾기" }).tap();
+
+    // Assert: 칸을 한 번 더 누르지 않아도 글자가 들어간다
+    await expect(searchBox).toBeFocused();
+    await page.keyboard.type("바로 쓰기");
+    await expect(searchBox).toHaveValue("바로 쓰기");
+    // 누르는 순간 키보드를 열려고 잠깐 둔 칸은 남지 않는다
+    await expect(page.locator("body > input")).toHaveCount(0);
+  });
+
+  test("주소로 찾기를 열면(상세의 태그 등) 키보드가 결과를 가리지 않게 검색 칸에 초점을 주지 않는다(#596)", async ({ page }) => {
+    // Act
+    await openScreen(page, "/records?search=1", page.getByRole("searchbox", { name: "기록 찾기" }));
+
+    // Assert
+    await expect(page.getByRole("searchbox", { name: "기록 찾기" })).not.toBeFocused();
+  });
+
   test("검색 키를 누르면 키보드를 닫으려고 칸에서 초점을 뺀다", async ({ page }) => {
     // Arrange
     await openSearch(page);
