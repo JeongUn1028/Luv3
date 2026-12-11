@@ -26,7 +26,7 @@ import {
 } from "@/lib/events/form";
 import type { EventRecordLink } from "@/lib/events/record-link";
 import { showInvalidFields } from "@/lib/focus-invalid-field";
-import { clearErrors, clearFieldError, isResolvedFieldNotice, isSameFormValue } from "@/lib/form";
+import { clearErrors, clearFieldError, isResolvedFieldNotice, isSameFormValue, preventEnterSubmit } from "@/lib/form";
 import { useLeavableSave, type FailedSave } from "@/lib/navigation/use-leavable-save";
 import { TODOS_PATH } from "@/lib/todos/list";
 import { toTodoEditHref } from "@/lib/todos/schedule";
@@ -194,6 +194,8 @@ export const EventForm = ({
           value={draft.title}
           placeholder="무엇을 하나요?"
           maxLength={EVENT_TITLE_MAX_LENGTH * 2}
+          enterKeyHint="done"
+          onKeyDown={preventEnterSubmit}
           disabled={isSaving}
           error={errors.title}
           onChange={(value) => updateField("title", value)}
@@ -235,6 +237,8 @@ export const EventForm = ({
           hint="선택"
           value={draft.place}
           maxLength={EVENT_PLACE_MAX_LENGTH * 2}
+          enterKeyHint="done"
+          onKeyDown={preventEnterSubmit}
           disabled={isSaving}
           error={errors.place}
           onChange={(value) => updateField("place", value)}

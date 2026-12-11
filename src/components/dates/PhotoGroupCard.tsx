@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { FieldError, FieldLabel } from "@/components/FormField";
 import { CAPTION_MAX_LENGTH, PLACE_NAME_MAX_LENGTH, type DraftErrors, type DraftPhoto, type DraftPhotoGroup } from "@/lib/dates/form";
 import { toGroupName } from "@/lib/dates/group-name";
-import { countChars } from "@/lib/form";
+import { countChars, preventEnterSubmit } from "@/lib/form";
 import type { FocusFallback } from "@/lib/keep-focus";
 import { GroupHeader } from "./photo-group/GroupHeader";
 import { GroupLocationRow } from "./photo-group/GroupLocationRow";
@@ -115,10 +115,12 @@ export const PhotoGroupCard = ({
           value={group.placeName}
           maxLength={PLACE_NAME_MAX_LENGTH * 2}
           placeholder="예: 골목 끝 카페"
+          enterKeyHint="done"
           disabled={isDisabled}
           aria-invalid={Boolean(placeNameError)}
           aria-describedby={placeNameError ? `${placeNameId}-error` : undefined}
           onChange={(event) => actions.onPlaceNameChange(group.id, event.target.value)}
+          onKeyDown={preventEnterSubmit}
           className="mt-2 h-11 w-full rounded-[8px] border border-line bg-background px-3 text-[16px] text-ink placeholder:text-ink-placeholder focus:border-accent focus:outline-none aria-[invalid=true]:border-accent disabled:opacity-50"
         />
         <FieldError id={`${placeNameId}-error`} error={placeNameError} />
