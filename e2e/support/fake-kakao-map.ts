@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 
 /** 카카오 지도 SDK 주소. 테스트가 이 요청을 붙잡아 가짜 SDK를 돌려준다 */
 export const KAKAO_SDK_URL = "**/dapi.kakao.com/v2/maps/sdk.js*";
+/** 카카오 지도의 모든 요청. 테스트 준비(`support/test.ts`)가 기본으로 막는다(#587) */
+export const KAKAO_MAP_HOST_URL = "**/dapi.kakao.com/**";
 
 /** 가짜 지도에서 "화면 안"으로 칠 범위. 없으면 모든 좌표가 화면 안이다 */
 export interface FakeViewBox {

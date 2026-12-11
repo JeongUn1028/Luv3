@@ -1,4 +1,5 @@
 import { test as base, type Locator, type Page } from "@playwright/test";
+import { KAKAO_MAP_HOST_URL } from "./fake-kakao-map";
 
 export interface SafeArea {
   top: number;
@@ -10,9 +11,19 @@ export interface DeviceOptions {
   safeArea: SafeArea;
 }
 
-/** 모든 페이지에 기기의 safe-area를 넣는 Playwright test */
+/**
+ * 모든 페이지에 기기의 safe-area를 넣고, 실제 카카오 지도를 부르지 않는 Playwright test.
+ * 카카오 요청을 기본으로 막아 지도 화면은 지도를 못 불러온 안내를 보여 준다. 실제 카카오에 기대면 CI에서 요청이 끝나지 않아
+ * `networkidle`을 기다리다 시간 초과가 났다(#571, #587). 지도를 확인하는 테스트는 `fakeMapSdk`로 덮어쓴다(페이지 route가 앞선다).
+ * 카카오 주소까지 잡는 페이지 route에서 `route.continue()`를 부르면 이 막기를 건너뛰고 실제로 나가므로 `route.fallback()`을 쓴다.
+ * `browser.newContext()`로 따로 만든 창에는 적용되지 않는다
+ */
 export const test = base.extend<DeviceOptions>({
   safeArea: [{ top: 0, bottom: 0 }, { option: true }],
+  context: async ({ context }, provide) => {
+    await context.route(KAKAO_MAP_HOST_URL, (route) => route.abort());
+    await provide(context);
+  },
   page: async ({ page, safeArea }, provide) => {
     const session = await page.context().newCDPSession(page);
     await session.send("Emulation.setSafeAreaInsetsOverride", { insets: { ...safeArea, left: 0, right: 0 } });
