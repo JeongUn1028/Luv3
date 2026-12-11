@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { clearError, clearErrors, clearFieldError, countChars, countGraphemes, findTooLongMessage, FIX_FIELDS_NOTICE, isIsoDate, isResolvedFieldNotice, isSameFormValue, preventEnterSubmit, toPeriodEndDate } from "@/lib/form";
+import { clearError, clearErrors, clearFieldError, countChars, countGraphemes, findTooLongMessage, FIX_FIELDS_NOTICE, isIsoDate, isResolvedFieldNotice, isSameFormValue, preventEnterSubmit, toOneLineText, toPeriodEndDate } from "@/lib/form";
 
 describe("countChars", () => {
   it("DB(char_length)처럼 이모지 하나를 한 글자로 센다", () => {
@@ -170,5 +170,40 @@ describe("preventEnterSubmit", () => {
     // Assert
     expect(preventDefault).not.toHaveBeenCalled();
     expect(blur).not.toHaveBeenCalled();
+  });
+});
+
+describe("toOneLineText", () => {
+  it("줄 바꿈이 있으면 띄어쓰기 하나로 바꾸고 줄 앞뒤 공백도 함께 줄인다", () => {
+    // Arrange
+    const text = "제주 여행\n  해안도로 자전거  \n\n우도";
+
+    // Act
+    const oneLine = toOneLineText(text);
+
+    // Assert
+    expect(oneLine).toBe("제주 여행 해안도로 자전거 우도");
+  });
+
+  it("줄 바꿈이 없으면 그대로 돌려준다", () => {
+    // Arrange
+    const text = "벚꽃  보기";
+
+    // Act
+    const oneLine = toOneLineText(text);
+
+    // Assert
+    expect(oneLine).toBe("벚꽃  보기");
+  });
+
+  it("CR이나 줄·문단 구분 문자로 나뉜 줄도 한 줄로 만든다", () => {
+    // Arrange: 클립보드에 따라 줄 바꿈이 이 문자들로 올 수 있다
+    const text = "제주\r우도\u2028성산\u2029한라";
+
+    // Act
+    const oneLine = toOneLineText(text);
+
+    // Assert
+    expect(oneLine).toBe("제주 우도 성산 한라");
   });
 });

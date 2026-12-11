@@ -9,9 +9,8 @@ import { toKstDate } from "@/lib/anniversary";
 import { withCurrentMember } from "@/lib/auth/with-member";
 import { CALENDAR_PATH } from "@/lib/calendar/month";
 import { createEmptyEventDraft } from "@/lib/events/form";
-import { isIsoDate } from "@/lib/form";
+import { isIsoDate, toOneLineText } from "@/lib/form";
 import { catchLoadError } from "@/lib/load";
-import { toOneLineTodoContent } from "@/lib/todos/form";
 import { TODOS_PATH } from "@/lib/todos/list";
 import { getLinkableTodosByIds, getTodo, loadLinkableTodos, TodoLoadError } from "@/lib/todos/queries";
 import { parsePickedTodoIds, pickLinkableTodos, PICKED_TODOS_PARAM, toMissingPicksNotice, toTodoEditHref } from "@/lib/todos/schedule";
@@ -48,7 +47,7 @@ const ScheduleTodoForm = async ({ todoId }: { todoId: string }): Promise<ReactEl
   return (
     <EventForm
       key={crypto.randomUUID()}
-      initialDraft={{ ...createEmptyEventDraft(toKstDate(new Date())), title: toOneLineTodoContent(todo.content), isTogether: true }}
+      initialDraft={{ ...createEmptyEventDraft(toKstDate(new Date())), title: toOneLineText(todo.content), isTogether: true }}
       ownerNickname={nickname}
       todo={{ id: todo.id, content: todo.content }}
     />
@@ -83,7 +82,7 @@ const PickedTodosForm = async ({ todoIds }: { todoIds: string[] }): Promise<Reac
   return (
     <EventForm
       key={crypto.randomUUID()}
-      initialDraft={{ ...createEmptyEventDraft(toKstDate(new Date())), title: toOneLineTodoContent(first.content), isTogether: true, linkedTodos: picked }}
+      initialDraft={{ ...createEmptyEventDraft(toKstDate(new Date())), title: toOneLineText(first.content), isTogether: true, linkedTodos: picked }}
       ownerNickname={nickname}
       linkableTodos={linkableTodos}
       returnsToTodos

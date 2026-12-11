@@ -88,6 +88,14 @@ export const clearFieldError = <Errors extends Partial<Record<string, string>> &
  */
 export const toPeriodEndDate = (isChecked: boolean): string | undefined => (isChecked ? "" : undefined);
 
+/**
+ * 여러 줄 글을 한 줄로 만든다. 줄 바꿈과 그 앞뒤 공백을 띄어쓰기 하나로 바꾼다.
+ * 일정 제목처럼 한 줄로 쓰는 글에 여러 줄 글(하고 싶은 것, 붙여 넣은 글)을 넣을 때 쓴다. 줄 바꿈을 보여 주지 못하는 곳에서 글이 붙어 보인다(#552, #602).
+ *
+ * @example toOneLineText("제주 여행\n우도") // "제주 여행 우도"
+ */
+export const toOneLineText = (text: string): string => text.replace(/\s*[\r\n\u2028\u2029]\s*/g, " ");
+
 /** `preventEnterSubmit`이 읽는 키 누름. React의 키 이벤트가 그대로 맞는다 */
 interface EnterKeyEvent {
   key: string;
