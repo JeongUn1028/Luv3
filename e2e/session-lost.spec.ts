@@ -14,6 +14,7 @@ import {
   returnToFailedTodoForm,
 } from "./support/actions";
 import { createTestName } from "./support/names";
+import { readViewTransitionClasses, recordViewTransitionClasses } from "./support/motion";
 
 const [, , TODO] = E2E_TODOS;
 
@@ -21,6 +22,18 @@ const getDialog = (page: Page): Locator => page.getByRole("dialog", { name: "다
 
 /** 앱을 오래 켜 둔 사이 세션이 끊긴 상태를 만든다 */
 const dropSession = (page: Page): Promise<void> => page.context().clearCookies();
+
+/**
+ * 목록에서 연 하고 싶은 것 폼에서 저장을 눌러 다시 로그인 창을 띄운다. 저장은 응답을 기다리지 않고 목록으로 돌아가는데(#345),
+ * 느리면 창이 먼저 뜨고 돌아가는 화면 전환이 뒤에 온다. 전환 도중에 적는 경우는 위의 #591 테스트가 따로 확인하므로,
+ * 여기서는 전환이 화면을 바꿀 때까지 기다려 테스트가 전환 시점에 따라 다른 길을 타지 않게 한다(#526과 같은 방식)
+ */
+const saveTodoUntilSessionDialog = async (page: Page): Promise<void> => {
+  await recordViewTransitionClasses(page);
+  await getSaveButton(page).click();
+  await expect(getDialog(page)).toBeVisible();
+  await expect.poll(() => readViewTransitionClasses(page)).toContain("main:nav-back");
+};
 
 const getMemberPassword = (): string => {
   const password = process.env.E2E_MEMBER_PASSWORD;
@@ -143,8 +156,7 @@ test.describe("쓰는 중에 로그인이 풀리면", () => {
       await dropSession(page);
 
       // Act: 먼저 틀린 비밀번호로 시도한다
-      await getSaveButton(page).click();
-      await expect(getDialog(page)).toBeVisible();
+      await saveTodoUntilSessionDialog(page);
       await signInAgain(page, "wrong-password");
       await expect(getDialog(page).getByRole("alert")).toContainText("맞지 않아요");
       await expect(getDialog(page).getByLabel("비밀번호")).toHaveValue("");
@@ -188,9 +200,8 @@ test.describe("쓰는 중에 로그인이 풀리면", () => {
     await openNewTodoFromList(page);
     await page.locator("main").getByRole("textbox").locator("visible=true").fill("E2E 저장하지 않는 할 일");
     await dropSession(page);
-    await getSaveButton(page).click();
+    await saveTodoUntilSessionDialog(page);
     const dialog = getDialog(page);
-    await expect(dialog).toBeVisible();
     const emailField = dialog.getByLabel("이메일");
     const passwordField = dialog.getByLabel("비밀번호");
     let signInRequestCount = 0;
@@ -345,10 +356,9 @@ test("허용목록 밖 계정으로 다시 로그인하면 알리고 로그아�
     await openNewTodoFromList(page);
     await page.locator("main").getByRole("textbox").locator("visible=true").fill("E2E 저장되지 않는 항목");
     await dropSession(page);
-    await getSaveButton(page).click();
+    await saveTodoUntilSessionDialog(page);
 
     // Act
-    await expect(getDialog(page)).toBeVisible();
     await signInAgain(page, password, email);
 
     // Assert
