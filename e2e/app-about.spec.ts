@@ -4,7 +4,7 @@ import { SETTINGS_ABOUT_LICENSES_PATH, SETTINGS_ABOUT_PATH, SETTINGS_PATH } from
 import { expect, openScreen, test } from "./support/test";
 
 test.describe("앱 정보", () => {
-  test("설정 맨 아래 줄에 지금 버전이 보이고, 누르면 앱 정보가 열린다", async ({ page }) => {
+  test("설정의 앱 줄에 지금 버전이 보이고, 누르면 앱 정보가 열린다", async ({ page }) => {
     // Arrange
     const appRow = page.getByRole("link", { name: `앱 정보 v${packageJson.version}` });
     await openScreen(page, SETTINGS_PATH, appRow);

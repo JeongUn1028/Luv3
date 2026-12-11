@@ -10,6 +10,27 @@ const FAILURE_TEXT = "로그아웃하지 못했어요. 잠시 후 다시 시도�
 // 함께 쓰는 로그인 상태를 끊지 않도록 따로 로그인한 세션으로 잰다. 취소가 고장 나 로그아웃돼도 다른 테스트는 그대로다
 test.use({ storageState: { cookies: [], origins: [] } });
 
+// 계정 칸 바로 아래에 있으면 아래 설정을 보러 내려가다 누르기 쉽다. 보통 로그아웃이 있는 설정 맨 아래에 둔다(#598)
+test("로그아웃은 계정 칸이 아니라 설정 맨 아래, 앱 정보 뒤에 있다", async ({ page }) => {
+  // Arrange
+  await signInWithOwnSession(page);
+
+  // Act
+  await openScreen(page, SETTINGS_PATH, page.getByText(E2E_MEMBER.nickname, { exact: true }));
+
+  // Assert: 계정 칸을 못 찾아 0개로 통과하지 않게 칸이 있는지부터 본다
+  const accountSection = page.getByRole("region", { name: "계정" });
+  await expect(accountSection).toBeVisible();
+  await expect(accountSection.getByRole("button", { name: "로그아웃" })).toHaveCount(0);
+  const controlNames = await page
+    .locator("main")
+    .locator("a, button")
+    .locator("visible=true")
+    .evaluateAll((elements) => elements.map((element) => (element.textContent ?? "").replace(/\s+/g, " ").trim()));
+  expect(controlNames.at(-1)).toBe("로그아웃");
+  expect(controlNames.at(-2)).toMatch(/^앱 정보/);
+});
+
 test("로그아웃을 누르고 확인 창에서 취소하면 로그인한 채 설정에 남는다", async ({ page }) => {
   // Arrange
   const signOutRequests: string[] = [];

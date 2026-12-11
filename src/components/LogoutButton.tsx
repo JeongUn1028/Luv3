@@ -87,7 +87,7 @@ export const LogoutButton = (): ReactElement => {
       <button
         type="button"
         onClick={handleOpen}
-        className="press-wide mt-3 h-[51px] w-full rounded-[10px] border border-line text-[15px] text-ink hover:bg-surface"
+        className="press-wide h-[51px] w-full rounded-[10px] border border-line text-[15px] text-ink hover:bg-surface"
       >
         로그아웃
       </button>
