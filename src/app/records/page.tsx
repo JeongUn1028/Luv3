@@ -8,6 +8,7 @@ import { LoadErrorMessage } from "@/components/LoadErrorMessage";
 import { LoadingSuspense } from "@/components/LoadingSuspense";
 import { ScreenHeaderLink } from "@/components/ScreenHeader";
 import { TabScreen } from "@/components/tabs/TabScreen";
+import { toKstDate } from "@/lib/anniversary";
 import { withCurrentMember } from "@/lib/auth/with-member";
 import { RECORDS_MAP_PATH } from "@/lib/dates/map";
 import { AlbumLoadError, getAlbumFirstPage, getTagSuggestions } from "@/lib/dates/queries";
@@ -33,7 +34,8 @@ const RecordsContent = async () => {
       </>
     );
   }
-  return <RecordsBrowser firstPage={firstPage} tags={tags} />;
+  // 올해는 서버에서 정해 넘긴다. 그리드가 그리는 중에 시계를 읽으면 새해 자정 무렵 서버와 휴대폰이 연도 줄을 다르게 그린다
+  return <RecordsBrowser firstPage={firstPage} tags={tags} currentYear={toKstDate(new Date()).slice(0, 4)} />;
 };
 
 const RecordsPage = () => (

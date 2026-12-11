@@ -27,12 +27,12 @@ export interface LatestRecord extends RecordTileBase {
   thumb: RememberablePhoto | undefined;
 }
 
-/** 한 달치 묶음 */
-export interface AlbumMonth {
-  /** YYYY-MM */
-  key: string;
-  /** home.svg 표기: "2026 · 11" */
-  label: string;
+/** 한 해치 묶음 */
+export interface AlbumYear {
+  /** YYYY */
+  year: string;
+  /** 연도 줄을 그릴지. 맨 앞 묶음이 올해면 줄 없이 둔다 */
+  hasYearLine: boolean;
   tiles: AlbumTile[];
 }
 
@@ -80,19 +80,21 @@ export const toLatestRecord = (rows: AlbumRow[], signedThumbs: SignedUrlWithExpi
 };
 
 /**
- * 최신순으로 받은 칸을 달마다 묶는다. 달 안의 순서는 받은 순서를 지킨다. 기간 기록은 시작일이 속한 달에 넣는다.
+ * 최신순으로 받은 칸을 해마다 묶는다. 달마다 나누면 기록이 홀수인 달마다 줄 오른쪽이 비어, 한 해 안은 이어 그린다(#611).
+ * 해 안의 순서는 받은 순서를 지키고, 기간 기록은 시작일이 속한 해에 넣는다. 이어 받은 묶음을 붙인 뒤 묶어 연도 줄은 해마다 한 번이다.
  *
- * @example groupByMonth(tiles) // [{ key: "2026-11", label: "2026 · 11", tiles: [...] }]
+ * @param currentYear 올해(YYYY). 맨 앞 묶음이 올해면 연도 줄을 두지 않는다
+ * @example groupByYear(tiles, "2026") // [{ year: "2026", hasYearLine: false, tiles }, { year: "2025", hasYearLine: true, tiles }]
  */
-export const groupByMonth = (tiles: AlbumTile[]): AlbumMonth[] => {
-  const months: AlbumMonth[] = [];
+export const groupByYear = (tiles: AlbumTile[], currentYear: string): AlbumYear[] => {
+  const years: AlbumYear[] = [];
   for (const tile of tiles) {
-    const key = tile.date.slice(0, 7);
-    const last = months.at(-1);
-    if (last?.key === key) last.tiles.push(tile);
-    else months.push({ key, label: key.replace("-", " · "), tiles: [tile] });
+    const year = tile.date.slice(0, 4);
+    const last = years.at(-1);
+    if (last?.year === year) last.tiles.push(tile);
+    else years.push({ year, hasYearLine: last !== undefined || year !== currentYear, tiles: [tile] });
   }
-  return months;
+  return years;
 };
 
 /** 기록의 날짜 값. 끝 날짜가 없으면 하루짜리다 */
@@ -112,6 +114,17 @@ export const toMonthDay = (isoDate: string): string => isoDate.slice(5).replace(
  */
 export const formatPeriodMonthDay = ({ date, endDate }: RecordPeriod): string =>
   endDate ? `${toMonthDay(date)}–${toMonthDay(endDate)}` : toMonthDay(date);
+
+/**
+ * 연도를 넣은 짧은 날짜 표기. 그리드 칸은 월.일만 보여 화면 읽기 이름에 쓴다(#611). 같은 해 기간이면 끝 날짜의 연도는 뺀다.
+ *
+ * @example formatPeriodWithYear({ date: "2025-12-30", endDate: "2026-01-02" }) // "2025.12.30–2026.01.02"
+ */
+export const formatPeriodWithYear = ({ date, endDate }: RecordPeriod): string => {
+  const start = date.replaceAll("-", ".");
+  if (!endDate) return start;
+  return `${start}–${endDate.slice(0, 4) === date.slice(0, 4) ? toMonthDay(endDate) : endDate.replaceAll("-", ".")}`;
+};
 
 /** 태그 하나를 쓴 기록 수. DB(`count_date_tags`)가 대소문자만 다른 태그를 하나로 묶어 센다 */
 export interface TagCount {

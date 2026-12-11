@@ -103,6 +103,6 @@ export const appendAlbumPage = (pages: AlbumPages, page: Pick<RecordSearchPage, 
 /**
  * 그리드에 그릴 기록. 첫 묶음과 이어 받은 기록을 겹치지 않게 잇는다.
  *
- * @example <AlbumGrid tiles={toAlbumItems(pages)} />
+ * @example <AlbumGrid tiles={toAlbumItems(pages)} currentYear="2026" />
  */
 export const toAlbumItems = (pages: AlbumPages): AlbumTile[] => appendNewItems(pages.firstPage.items, pages.moreItems);

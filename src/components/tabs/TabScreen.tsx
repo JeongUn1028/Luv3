@@ -27,7 +27,7 @@ interface TabScreenProps {
  *
  * @example
  * <TabScreen tab="records" title="기록" actions={<ScreenHeaderLink href="/dates/new" label="기록 남기기">…</ScreenHeaderLink>}>
- *   <AlbumGrid tiles={tiles} />
+ *   <AlbumGrid tiles={tiles} currentYear="2026" />
  * </TabScreen>
  */
 export const TabScreen = ({ tab, title, isTitleHidden, actions, headerCenter, className, children }: TabScreenProps): ReactElement => (

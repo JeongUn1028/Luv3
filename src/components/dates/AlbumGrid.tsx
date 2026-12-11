@@ -5,15 +5,17 @@ import type { ReactElement } from "react";
 import { RememberedPhoto } from "@/components/RememberedPhoto";
 import { toRecordHref } from "@/lib/dates/record-href";
 import { DELETING_KEYS, omitDeleting, useDeletingKeys } from "@/lib/deleting";
-import { formatPeriodMonthDay, groupByMonth, type AlbumTile } from "@/lib/dates/album";
+import { formatPeriodMonthDay, formatPeriodWithYear, groupByYear, type AlbumTile } from "@/lib/dates/album";
 import { FORWARD_TRANSITION } from "@/lib/navigation/transition";
 
 interface AlbumGridProps {
   tiles: AlbumTile[];
+  /** 올해(YYYY). 맨 앞 올해 묶음에는 연도 줄을 두지 않는다. 서버와 휴대폰이 해를 다르게 보지 않게 서버 페이지가 정해 넘긴다 */
+  currentYear: string;
 }
 
-/** 달마다 묶은 2열 대표 사진 그리드(home.svg). 칸을 누르면 기록 상세로 간다 */
-export const AlbumGrid = ({ tiles: allTiles }: AlbumGridProps): ReactElement => {
+/** 2열 대표 사진 그리드. 한 해 안은 이어 그리고 해가 바뀌는 곳에만 연도 줄을 둔다(#611). 칸을 누르면 기록 상세로 간다 */
+export const AlbumGrid = ({ tiles: allTiles, currentYear }: AlbumGridProps): ReactElement => {
   // 지우기를 확인하고 돌아온 기록은 응답을 기다리지 않고 숨긴다(#346)
   const tiles = omitDeleting(allTiles, useDeletingKeys(), DELETING_KEYS.record);
   if (tiles.length === 0) {
@@ -27,20 +29,26 @@ export const AlbumGrid = ({ tiles: allTiles }: AlbumGridProps): ReactElement => 
 
   return (
     <div className="mt-[11px] flex flex-col gap-6 pb-6">
-      {groupByMonth(tiles).map(({ key, label, tiles: monthTiles }) => (
-        <section key={key} aria-labelledby={`month-${key}`}>
-          <h2 id={`month-${key}`} className="px-0.5 font-display text-[15px] tracking-[3px] text-label">
-            {label}
-          </h2>
+      {groupByYear(tiles, currentYear).map(({ year, hasYearLine, tiles: yearTiles }) => (
+        <section key={year} aria-labelledby={hasYearLine ? `year-${year}` : undefined}>
+          {hasYearLine && (
+            <h2
+              id={`year-${year}`}
+              className="mb-2 flex items-center gap-2.5 px-0.5 font-display text-[15px] tracking-[3px] text-label after:h-px after:flex-1 after:bg-line"
+            >
+              {year}
+            </h2>
+          )}
           {/* 간격이 4px이면 둥근 모서리가 거의 보이지 않아 6px로 둔다(#321) */}
-          <ul className="mt-2 grid grid-cols-2 gap-1.5">
-            {monthTiles.map((tile) => (
+          <ul className="grid grid-cols-2 gap-1.5">
+            {yearTiles.map((tile) => (
               <li key={tile.id}>
                 <Link
                   href={toRecordHref(tile.id)}
                   transitionTypes={FORWARD_TRANSITION}
                   // 화면 읽기가 제목과 날짜 사이에서 쉬게 이름을 따로 준다. 글자를 이어 읽으면 쉼표 앞에 띄어쓰기가 생긴다
-                  aria-label={`${tile.title}, ${formatPeriodMonthDay(tile)}`}
+                  // 칸에는 월.일만 보이므로 이름에는 연도를 넣는다(#611)
+                  aria-label={`${tile.title}, ${formatPeriodWithYear(tile)}`}
                   className="press-card relative block aspect-[4/5] rounded-[8px] bg-surface"
                 >
                   {/* 누르는 동안 넓히는 영역이 잘리지 않게 링크에 overflow-hidden을 쓰지 않고, 홈 최근 데이트 칸처럼 사진과 그림자에 직접 모서리를 준다 */}
