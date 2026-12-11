@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactElement, type SubmitEvent } from "react";
+import { useState, type ClipboardEvent, type ReactElement, type SubmitEvent } from "react";
 import { AuthorTag } from "@/components/AuthorTag";
 import { FormFooter } from "@/components/FormFooter";
 import { TodoIcon } from "@/components/icons";
@@ -26,7 +26,7 @@ import {
 } from "@/lib/events/form";
 import type { EventRecordLink } from "@/lib/events/record-link";
 import { showInvalidFields } from "@/lib/focus-invalid-field";
-import { clearErrors, clearFieldError, isResolvedFieldNotice, isSameFormValue, preventEnterSubmit } from "@/lib/form";
+import { clearErrors, clearFieldError, countChars, isResolvedFieldNotice, isSameFormValue, preventEnterSubmit, toOneLineText } from "@/lib/form";
 import { useLeavableSave, type FailedSave } from "@/lib/navigation/use-leavable-save";
 import { TODOS_PATH } from "@/lib/todos/list";
 import { toTodoEditHref } from "@/lib/todos/schedule";
@@ -129,6 +129,17 @@ export const EventForm = ({
     setErrors((current) => clearFieldError(current, field));
   };
 
+  // 줄 바꿈이 든 글을 붙여 넣으면 한 줄로 바꿔 커서 자리에 넣는다. 값만 바꿔 다시 그리면 커서가 글 끝으로 간다(#602)
+  const handleTitlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = event.clipboardData.getData("text/plain");
+    const oneLine = toOneLineText(pasted);
+    if (oneLine === pasted) return;
+    event.preventDefault();
+    const field = event.currentTarget;
+    field.setRangeText(oneLine, field.selectionStart, field.selectionEnd, "end");
+    updateField("title", field.value);
+  };
+
   const changeScope = (scope: EventEditScope) => {
     if (!occurrence) return;
     const changed = changeDraftScope({ draft, scope, occurrence, isTogether: initialDraft.isTogether, scopeValues });
@@ -188,17 +199,28 @@ export const EventForm = ({
 
         {occurrence && <EventScopeField scope={draft.scope} isDisabled={isSaving} onChange={changeScope} />}
 
-        <TextField
+        {/* 긴 제목도 잘리지 않게 글만큼 늘어나는 칸이다. 일정 제목은 한 줄 글이라 Enter는 키보드만 닫고(#595), 붙여 넣은 줄 바꿈은 띄어쓰기로 바꾼다(#602) */}
+        <TextAreaField
           id="event-title"
           label="제목"
+          aside={
+            <span id="event-title-count" className="font-display text-[12px] tracking-[1px] text-ink-sub">
+              {countChars(draft.title.trim())}/{EVENT_TITLE_MAX_LENGTH}
+            </span>
+          }
+          describedBy="event-title-count"
+          shouldFitContent
+          // 글에 맞추는 CSS(field-sizing)를 모르는 브라우저에서도 한 줄 높이로 시작한다
+          rows={1}
           value={draft.title}
           placeholder="무엇을 하나요?"
           maxLength={EVENT_TITLE_MAX_LENGTH * 2}
           enterKeyHint="done"
           onKeyDown={preventEnterSubmit}
+          onPaste={handleTitlePaste}
           disabled={isSaving}
           error={errors.title}
-          onChange={(value) => updateField("title", value)}
+          onChange={(value) => updateField("title", toOneLineText(value))}
         />
 
         <EventKindField
@@ -261,6 +283,12 @@ export const EventForm = ({
           id="event-memo"
           label="메모"
           hint="선택"
+          aside={
+            <span id="event-memo-count" className="font-display text-[12px] tracking-[1px] text-ink-sub">
+              {countChars(draft.memo.trim()).toLocaleString("ko-KR")}/{EVENT_MEMO_MAX_LENGTH.toLocaleString("ko-KR")}
+            </span>
+          }
+          describedBy="event-memo-count"
           value={draft.memo}
           rows={4}
           maxLength={EVENT_MEMO_MAX_LENGTH * 2}
