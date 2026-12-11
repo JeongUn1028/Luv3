@@ -5,7 +5,7 @@ import { DateField, FIELD_LABEL_CLASS_NAME, TextField } from "@/components/FormF
 import { isRepeatRule } from "@/lib/events/calendar";
 import { getMinDateAfterStart, type EventDraft, type EventDraftErrors } from "@/lib/events/form";
 import { formatRepeatRule, REPEAT_RULES } from "@/lib/events/recurrence";
-import { clearError, toPeriodEndDate } from "@/lib/form";
+import { clearError, preventEnterSubmit, toPeriodEndDate } from "@/lib/form";
 
 /** 글자로 쓰는 일정 칸 */
 export type EventTextField = "date" | "startTime" | "title" | "place" | "memo" | "repeatUntil" | "endDate";
@@ -114,6 +114,8 @@ export const EventSpanFields = ({ draft, errors, isDisabled, canEditSpan, canRep
           label="시간"
           type="time"
           value={draft.startTime}
+          enterKeyHint="done"
+          onKeyDown={preventEnterSubmit}
           disabled={isDisabled}
           error={errors.startTime}
           onChange={(value) => onFieldChange("startTime", value)}

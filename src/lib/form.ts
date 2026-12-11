@@ -88,6 +88,27 @@ export const clearFieldError = <Errors extends Partial<Record<string, string>> &
  */
 export const toPeriodEndDate = (isChecked: boolean): string | undefined => (isChecked ? "" : undefined);
 
+/** `preventEnterSubmit`이 읽는 키 누름. React의 키 이벤트가 그대로 맞는다 */
+interface EnterKeyEvent {
+  key: string;
+  nativeEvent: { isComposing: boolean };
+  preventDefault: () => void;
+  currentTarget: { blur: () => void };
+}
+
+/**
+ * 한 줄 칸에서 누른 Enter(키보드의 완료)가 폼을 저장하지 않게 막고, 칸에서 초점을 빼 키보드만 닫는다.
+ * 기록·일정처럼 칸이 많은 폼은 쓰다 만 글이 저장되지 않게 저장 버튼으로만 저장한다(#552, #595).
+ * 받침을 쓰는 중에 누른 Enter는 글자를 끝내는 키라 초점은 그대로 둔다. 칸이 적은 폼(로그인, 닉네임)에는 쓰지 않는다.
+ *
+ * @example <TextField id="title" label="제목" enterKeyHint="done" onKeyDown={preventEnterSubmit} value={title} onChange={setTitle} />
+ */
+export const preventEnterSubmit = (event: EnterKeyEvent): void => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  if (!event.nativeEvent.isComposing) event.currentTarget.blur();
+};
+
 /** 저장할 때 칸에 오류가 있으면 폼 아래에 보이는 안내 */
 export const FIX_FIELDS_NOTICE = "입력한 내용을 확인해 주세요.";
 

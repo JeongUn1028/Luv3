@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { clearError, clearErrors, clearFieldError, countChars, countGraphemes, findTooLongMessage, FIX_FIELDS_NOTICE, isIsoDate, isResolvedFieldNotice, isSameFormValue, toPeriodEndDate } from "@/lib/form";
+import { describe, expect, it, vi } from "vitest";
+import { clearError, clearErrors, clearFieldError, countChars, countGraphemes, findTooLongMessage, FIX_FIELDS_NOTICE, isIsoDate, isResolvedFieldNotice, isSameFormValue, preventEnterSubmit, toPeriodEndDate } from "@/lib/form";
 
 describe("countChars", () => {
   it("DB(char_length)처럼 이모지 하나를 한 글자로 센다", () => {
@@ -133,5 +133,42 @@ describe("findTooLongMessage", () => {
 
   it("주어가 없으면 숫자부터 알린다", () => {
     expect(findTooLongMessage({ text: "가".repeat(101), max: 100 })).toBe("100자까지 적을 수 있어요.");
+  });
+});
+
+describe("preventEnterSubmit", () => {
+  /** 칸에서 누른 키. 막았는지와 초점을 뺐는지를 센다 */
+  const pressKey = (key: string, isComposing = false) => {
+    const preventDefault = vi.fn();
+    const blur = vi.fn();
+    preventEnterSubmit({ key, nativeEvent: { isComposing }, preventDefault, currentTarget: { blur } });
+    return { preventDefault, blur };
+  };
+
+  it("Enter를 누르면 폼 저장을 막고 칸에서 초점을 빼 키보드를 닫는다", () => {
+    // Act
+    const { preventDefault, blur } = pressKey("Enter");
+
+    // Assert
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(blur).toHaveBeenCalledOnce();
+  });
+
+  it("받침을 쓰는 중에 Enter를 누르면 저장만 막고 초점은 그대로 둔다", () => {
+    // Act
+    const { preventDefault, blur } = pressKey("Enter", true);
+
+    // Assert
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(blur).not.toHaveBeenCalled();
+  });
+
+  it("Enter가 아닌 키를 누르면 아무것도 막지 않는다", () => {
+    // Act
+    const { preventDefault, blur } = pressKey("a");
+
+    // Assert
+    expect(preventDefault).not.toHaveBeenCalled();
+    expect(blur).not.toHaveBeenCalled();
   });
 });

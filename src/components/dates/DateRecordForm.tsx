@@ -14,7 +14,7 @@ import { toNoticeAfterPick } from "@/lib/dates/photo-pick-notice";
 import { toRecordHref } from "@/lib/dates/record-href";
 import { addTag } from "@/lib/dates/tags";
 import { showInvalidFields } from "@/lib/focus-invalid-field";
-import { clearError, clearErrors, clearFieldError, isResolvedFieldNotice, toPeriodEndDate } from "@/lib/form";
+import { clearError, clearErrors, clearFieldError, isResolvedFieldNotice, preventEnterSubmit, toPeriodEndDate } from "@/lib/form";
 import { BACK_TRANSITION } from "@/lib/navigation/transition";
 import { useLeavableSave, type FailedSave } from "@/lib/navigation/use-leavable-save";
 import { useDiscardOnLeave } from "@/lib/navigation/use-discard-on-leave";
@@ -200,6 +200,8 @@ export const DateRecordForm = ({ record, prefill, tagSuggestions, mapKey }: Date
           value={draft.title}
           placeholder="어떤 데이트였나요?"
           maxLength={TITLE_MAX_LENGTH * 2}
+          enterKeyHint="done"
+          onKeyDown={preventEnterSubmit}
           disabled={isSaving}
           error={errors.title}
           // 태그 칸은 눌러야 열린다. 여는 버튼은 바로 아래 칸이 생기는 제목 줄에 둔다
