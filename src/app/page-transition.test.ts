@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readSource, readSourceLines } from "@/test-utils/source";
 
 // 화면 이동 방향(앞으로·뒤로·탭)은 링크마다 붙이지 않으면 조용히 애니메이션 없이 바뀐다(#53).
-// Vitest(node)로는 전환을 볼 수 없어 소스 규칙으로 고정한다. 뒤로 버튼 움직임과 스크롤 위치 기억은 e2e/back-navigation.spec.ts가 잰다.
+// Vitest(node)로는 전환을 볼 수 없어 소스 규칙으로 고정한다. 뒤로 버튼·저장 뒤 돌아가기가 움직임 클래스를 요청하는지와 스크롤 위치 기억은
+// e2e/back-navigation.spec.ts 등이 재고, 클래스마다 어느 쪽에서 들어오는지는 여기서 CSS로 고정한다(#584).
 // 나머지 움직임(탭·앞으로 방향, 전환 덮개, 모션 줄이기)은 E2E로 잴 수는 있지만 시간에 기대 CI에서 흔들리기 쉬워 여기서 고정한다(#195).
 // 뼈대가 화면 읽기 프로그램에 알리는지는 e2e/status-screens.spec.ts가 잰다.
 
@@ -52,6 +53,18 @@ describe("화면 전환", () => {
     const css = readSource("app/globals.css");
 
     expect(css).toContain(`::view-transition-new(.${name})`);
+  });
+
+  it.each([
+    ["nav-forward", "60px", "오른쪽"],
+    ["nav-back", "-60px", "왼쪽"],
+  ])("움직임 클래스 %s가 붙으면 새 화면이 %s만큼 옆(%s)에서 밀려 들어온다", (name, offset) => {
+    const css = readSource("app/globals.css");
+    const rule = css.match(new RegExp(String.raw`::view-transition-new\(\.${name}\)\s*\{([^}]*)\}`))?.[1];
+
+    expect(css).toMatch(/@keyframes screen-slide-in\s*\{\s*from\s*\{\s*translate: var\(--slide-offset\);/);
+    expect(rule).toContain(`--slide-offset: ${offset};`);
+    expect(rule).toMatch(/\d+ms [\w-]+ both screen-slide-in/);
   });
 
   it("이전 화면은 전환 시작부터 보이지 않아 새 화면과 겹치지 않는다", () => {
