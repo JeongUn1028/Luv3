@@ -13,6 +13,7 @@ import {
   getHighlightClassNames,
   getWeekdayClassName,
   SELECTED_DAY_CELL_CLASS_NAME,
+  TODAY_DOT_CLASS_NAME,
   type DayHighlight,
   type DayTone,
 } from "./highlight";
@@ -81,7 +82,7 @@ describe("CALENDAR_LEGEND", () => {
   });
 });
 
-// 오늘 원·기념일 테두리도 분홍이라, 형광펜 위에서는 칸 바탕색 테두리로 떼어 놓아야 서로 구별된다(#61)
+// 기념일 테두리도 분홍이라, 형광펜 위에서는 칸 바탕색 간격으로 떼어 놓아야 서로 구별된다(#61)
 describe("getDayNumberClassName", () => {
   const band = getHighlightClassNames({ highlight: "together", isCurrentMonth: true });
   const base = { isToday: false, isAnniversary: false, isSelected: false, highlightClassNames: undefined, isCurrentMonth: true, tone: undefined };
@@ -94,9 +95,12 @@ describe("getDayNumberClassName", () => {
     expect(getDayNumberClassName({ ...base, highlightClassNames: band })).toContain(band.text);
   });
 
-  it("오늘 원이 형광펜 위에 있으면 칸 바탕색 테두리로 떼어 놓는다", () => {
-    expect(getDayNumberClassName({ ...base, isToday: true })).not.toContain("ring-");
-    expect(getDayNumberClassName({ ...base, isToday: true, highlightClassNames: band })).toContain("ring-2 ring-background");
+  // 오늘 원이 형광펜 띠 위에 올라가면 띠 양끝이 괄호처럼 삐져나와, 원 없이 굵은 숫자와 아래 점으로 표시한다(#609)
+  it("오늘은 채운 원 없이 굵은 숫자로 표시하고 형광펜 위에서도 테두리를 두르지 않는다", () => {
+    expect(getDayNumberClassName({ ...base, isToday: true })).toBe(`font-display ${TODAY_DOT_CLASS_NAME}`);
+    const onBand = getDayNumberClassName({ ...base, isToday: true, highlightClassNames: band }).split(" ");
+    expect(onBand).toEqual(expect.arrayContaining([band.text, "font-display", ...TODAY_DOT_CLASS_NAME.split(" ")]));
+    expect(onBand.filter((className) => className.startsWith("bg-") || className.startsWith("ring-"))).toEqual([]);
   });
 
   it("기념일 테두리가 형광펜 위에 있으면 바탕색 간격을 두고 바깥에 그린다", () => {
@@ -104,13 +108,29 @@ describe("getDayNumberClassName", () => {
     expect(getDayNumberClassName({ ...base, isAnniversary: true, highlightClassNames: band })).toContain(
       "ring-1 ring-highlight ring-offset-2 ring-offset-background",
     );
-    expect(getDayNumberClassName({ ...base, isAnniversary: true, isToday: true })).toContain("ring-offset-background");
+    expect(getDayNumberClassName({ ...base, isAnniversary: true, isToday: true })).toBe(`font-display ${TODAY_DOT_CLASS_NAME} ring-1 ring-highlight`);
+    expect(getDayNumberClassName({ ...base, isAnniversary: true, isToday: true, highlightClassNames: band })).toContain(
+      "ring-1 ring-highlight ring-offset-2 ring-offset-background",
+    );
+  });
+
+  // 점과 기념일 테두리가 둘 다 분홍이라 붙어 있으면 테두리에 달린 혹처럼 보인다(#609). Tailwind 간격 한 칸은 4px다
+  it("오늘 점은 형광펜 위 기념일 테두리 바깥에서 2px 이상 떨어진다", () => {
+    const classNames = getDayNumberClassName({ ...base, isToday: true, isAnniversary: true, highlightClassNames: band }).split(" ");
+    const readNumber = (pattern: RegExp) => {
+      const value = classNames.map((className) => pattern.exec(className)?.[1]).find((match) => match !== undefined);
+      if (value === undefined) throw new Error(`클래스를 읽지 못했습니다: ${pattern}`);
+      return Number(value);
+    };
+    const ringReach = readNumber(/^ring-offset-(\d+)$/) + readNumber(/^ring-(\d+)$/);
+    const dotGap = readNumber(/^after:mt-(\d+(?:\.\d+)?)$/) * 4;
+    expect(dotGap - ringReach).toBeGreaterThanOrEqual(2);
   });
 
   it("고른 날은 칸 바탕이 surface라서 떼어 놓는 색도 surface로 맞춘다", () => {
     const selected = { ...base, isSelected: true, highlightClassNames: band };
-    expect(getDayNumberClassName({ ...selected, isToday: true })).toContain("ring-surface");
     expect(getDayNumberClassName({ ...selected, isAnniversary: true })).toContain("ring-offset-surface");
+    expect(getDayNumberClassName({ ...selected, isToday: true, isAnniversary: true })).toContain("ring-offset-surface");
     expect(getDayNumberClassName({ ...selected, isToday: true, isAnniversary: true })).not.toContain("ring-offset-background");
   });
 });
@@ -153,9 +173,13 @@ describe("getDayNumberClassName 주말·공휴일 색", () => {
     expect(getDayNumberClassName({ ...base, isCurrentMonth: false })).toBe("text-holiday/70");
   });
 
-  it("형광펜과 오늘 원 위에서는 진한 색을 쓴다", () => {
+  it("형광펜 위에서는 진한 색을 쓴다", () => {
     expect(getDayNumberClassName({ ...base, highlightClassNames: togetherBand })).toBe("text-holiday-deep");
-    expect(getDayNumberClassName({ ...base, tone: "saturday", isToday: true })).toBe("bg-accent text-saturday-deep");
+    expect(getDayNumberClassName({ ...base, tone: "saturday", isToday: true, highlightClassNames: togetherBand })).toBe(`text-saturday-deep font-display ${TODAY_DOT_CLASS_NAME}`);
+  });
+
+  it("오늘이어도 어두운 칸에서는 밝은 색을 쓴다", () => {
+    expect(getDayNumberClassName({ ...base, tone: "saturday", isToday: true })).toBe(`text-saturday font-display ${TODAY_DOT_CLASS_NAME}`);
   });
 
   // 옅은 띠 위에서는 어떤 빨강·파랑도 대비가 모자란다(사용자 결정, #200)
@@ -212,7 +236,7 @@ describe("형광펜 위 글자 대비", () => {
   };
   const tones = ["holiday", "saturday"] as const satisfies readonly DayTone[];
 
-  it.each(tones)("%s 색은 어두운 바탕과 형광펜·오늘 원 위에서 대비 4.5:1 이상이다", (tone) => {
+  it.each(tones)("%s 색은 어두운 바탕과 형광펜·날짜 창의 고른 날 원 위에서 대비 4.5:1 이상이다", (tone) => {
     for (const background of ["background", "surface"]) {
       expect(getContrastRatio(readTone(getDayToneClassName(tone, "plain")).color, readToken(background))).toBeGreaterThanOrEqual(4.5);
     }
@@ -237,6 +261,17 @@ describe("형광펜 위 글자 대비", () => {
     if (!ringToken) throw new Error(`고른 날 테두리 색을 읽지 못했습니다: ${SELECTED_DAY_CELL_CLASS_NAME}`);
     for (const background of ["background", "surface"]) {
       expect(getContrastRatio(readToken(ringToken), readToken(background))).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  // 오늘 표시는 숫자 아래 점 하나뿐이라, 그림 요소 기준(3:1)으로 칸 바탕과 고른 날 바탕 모두에서 보여야 한다(#609)
+  it("오늘 점은 바탕과 고른 날 칸 모두에 대해 대비 3:1 이상이다", () => {
+    const dotToken = TODAY_DOT_CLASS_NAME.split(" ")
+      .map((className) => /^after:bg-([a-z-]+)$/.exec(className)?.[1])
+      .find((token) => token !== undefined);
+    if (!dotToken) throw new Error(`오늘 점 색을 읽지 못했습니다: ${TODAY_DOT_CLASS_NAME}`);
+    for (const background of ["background", "surface"]) {
+      expect(getContrastRatio(readToken(dotToken), readToken(background))).toBeGreaterThanOrEqual(3);
     }
   });
 

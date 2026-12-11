@@ -121,7 +121,7 @@ export const getDayTone = (date: string, holidayName: string | undefined): DayTo
  * 색을 칠할 바탕.
  * - plain: 어두운 칸(검정·고른 날 바탕)
  * - dim: 지난달·다음달의 흐린 숫자(흐린 회색 글자만큼 흐리게)
- * - fill: 분홍·크림 형광펜, 오늘 원, 날짜 창의 고른 날 원처럼 밝게 채운 바탕
+ * - fill: 분홍·크림 형광펜, 날짜 창의 고른 날 원처럼 밝게 채운 바탕
  */
 export type DayToneSurface = "plain" | "dim" | "fill";
 
@@ -168,6 +168,15 @@ export const getWeekdayClassName = (index: number): string => {
  */
 export const SELECTED_DAY_CELL_CLASS_NAME = "bg-surface ring-1 ring-ink-sub ring-inset";
 
+/**
+ * 캘린더에서 오늘 숫자 아래에 찍는 분홍 점. 숫자 칸의 가상 요소(after)라 칸 안 요소와 숫자 자리가 바뀌지 않는다.
+ * 기념일 테두리(숫자 바깥 3px)와 2px, 고른 날 칸 테두리와도 2px 떨어지게 숫자 아래 5px 띄운다(#609).
+ *
+ * @example getDayNumberClassName({ ...params, isToday: true }).includes(TODAY_DOT_CLASS_NAME) // true
+ */
+export const TODAY_DOT_CLASS_NAME =
+  "after:absolute after:top-full after:left-1/2 after:mt-1.25 after:size-1.5 after:-translate-x-1/2 after:rounded-full after:bg-accent";
+
 interface DayNumberClassNameParams {
   isToday: boolean;
   isAnniversary: boolean;
@@ -182,15 +191,16 @@ interface DayNumberClassNameParams {
 }
 
 // 지난달·다음달의 옅은 띠 위에서는 어떤 빨강·파랑도 대비가 모자라 띠의 밝은 글자를 그대로 쓴다(사용자 결정, #200)
-const getToneSurface = ({ isToday, highlightClassNames, isCurrentMonth }: DayNumberClassNameParams): DayToneSurface | undefined => {
-  if (isToday) return "fill";
+const getToneSurface = ({ highlightClassNames, isCurrentMonth }: DayNumberClassNameParams): DayToneSurface | undefined => {
   if (highlightClassNames) return isCurrentMonth ? "fill" : undefined;
   return isCurrentMonth ? "plain" : "dim";
 };
 
 /**
- * 날짜 숫자 원의 클래스. 오늘(채운 원)·기념일(테두리)·형광펜이 겹쳐도 서로 구별되게 한다.
- * 오늘 원과 기념일 테두리도 분홍이라, 형광펜 위에서는 칸 바탕색 테두리로 떼어 놓아야 보인다.
+ * 날짜 숫자의 클래스. 오늘(굵은 숫자와 아래 점)·기념일(테두리)·형광펜이 겹쳐도 서로 구별되게 한다.
+ * 본문 글꼴은 굵기가 하나뿐이고 굵기 흉내(font-synthesis)도 꺼 두어, 굵은 숫자는 제목 글꼴(font-display)로 쓴다.
+ * 오늘을 채운 원으로 그리면 형광펜 띠 위에서 띠 양끝이 괄호처럼 삐져나와, 원 없이 숫자 아래 점으로 표시한다(#609).
+ * 기념일 테두리도 분홍이라, 형광펜 위에서는 칸 바탕색 간격으로 떼어 놓아야 보인다.
  * 주말·공휴일 숫자는 바탕에 맞는 빨강·파랑으로 칠한다.
  *
  * @example getDayNumberClassName({ isToday: true, isAnniversary: false, isSelected: false, highlightClassNames, isCurrentMonth: true, tone: undefined })
@@ -200,13 +210,8 @@ export const getDayNumberClassName = (params: DayNumberClassNameParams): string 
   const isOnBand = highlightClassNames !== undefined;
   const toneSurface = tone && getToneSurface(params);
   const toneText = tone && toneSurface && getDayToneClassName(tone, toneSurface);
-  const plainText = isToday ? "text-background" : isOnBand && highlightClassNames.text;
-  const fill = [isToday && "bg-accent", toneText || plainText].filter(Boolean).join(" ");
-  const separator = isSelected
-    ? { offset: "ring-offset-surface", ring: "ring-surface" }
-    : { offset: "ring-offset-background", ring: "ring-background" };
-  const ring = isAnniversary
-    ? ["ring-1 ring-highlight", (isToday || isOnBand) && `ring-offset-2 ${separator.offset}`]
-    : [isToday && isOnBand && `ring-2 ${separator.ring}`];
-  return [fill, ...ring].filter(Boolean).join(" ");
+  const text = toneText || (isOnBand && highlightClassNames.text);
+  const today = isToday && `font-display ${TODAY_DOT_CLASS_NAME}`;
+  const ring = isAnniversary && ["ring-1 ring-highlight", isOnBand && `ring-offset-2 ${isSelected ? "ring-offset-surface" : "ring-offset-background"}`];
+  return [text, today, ...(ring || [])].filter(Boolean).join(" ");
 };
