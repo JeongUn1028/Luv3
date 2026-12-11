@@ -100,6 +100,20 @@ test.describe("기록 지도", () => {
     }
   });
 
+  test("가짜 지도를 붙이지 않은 테스트도 실제 카카오에 요청하지 않고, 지도를 못 불러온 안내를 보여 준다", async ({ page }) => {
+    // Arrange: 테스트 준비가 막은 요청은 net::ERR_FAILED로 끝난다. 실제 카카오에 나가면 가짜 키에 대한 오류 답을 Chrome이 막아
+    // net::ERR_BLOCKED_BY_ORB로, 인터넷이 없으면 주소를 찾지 못한 오류로 끝난다(#587)
+    // 실패 알림(requestfailed)과 화면 안내는 어느 쪽이 먼저 올지 정해져 있지 않아 실패 알림을 따로 기다린다
+    const sdkFailure = page.waitForEvent("requestfailed", (request) => request.url().includes("dapi.kakao.com/v2/maps/sdk.js"));
+
+    // Act
+    await openMap(page);
+
+    // Assert
+    await expect(page.getByRole("alert").filter({ hasText: "지도를 불러오지 못했어요" })).toBeVisible();
+    expect((await sdkFailure).failure()?.errorText).toBe("net::ERR_FAILED");
+  });
+
   test("SDK는 주소에 autoload=false와 묶음 기능(clusterer)을 붙여 부른다", async ({ page }) => {
     // Arrange
     const { remove } = await createPinnedRecord({ title: "E2E SDK 주소", place: `E2E SDK ${randomUUID()}`, ...createUniqueLocation() });

@@ -67,11 +67,7 @@ const SCREENS: Screen[] = [
 ];
 
 test.describe("화면 높이", () => {
-  // 지도 화면이 실제 카카오를 부르지 않게 막는다. 지도를 못 불러온 안내로 높이를 잰다
-  test.beforeEach(async ({ page }) => {
-    await page.route("**/dapi.kakao.com/**", (route) => route.abort());
-  });
-
+  // 지도 화면은 테스트 준비가 카카오 요청을 막아(support/test.ts) 지도를 못 불러온 안내로 높이를 잰다
   for (const { name, path, ready } of SCREENS) {
     test(`${name} 화면을 열면 문서가 화면 높이를 넘지 않는다`, async ({ page }) => {
       await openScreen(page, path, ready(page));
