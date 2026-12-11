@@ -7,7 +7,7 @@ import { FIELD_BOX_CLASS_NAME } from "@/components/FormField";
 import { LoadMoreTrigger } from "@/components/LoadMoreTrigger";
 import { RetryButton } from "@/components/RetryButton";
 import { SEARCH_TEXT_MAX_LENGTH } from "@/lib/dates/search-api";
-import { recordTagLinkCount, toRecordSearchHref } from "@/lib/dates/search";
+import { recordTagLinkCount, takeRecordSearchFocusRequest, toRecordSearchHref } from "@/lib/dates/search";
 import { replaceScreenAddress } from "@/lib/navigation/screen-freshness";
 import type { UseAlbumPagesResult } from "@/lib/dates/use-album-pages";
 import { useRecordSearch, type RecordSearchStatus } from "@/lib/dates/use-record-search";
@@ -36,7 +36,8 @@ const toResultLabel = (status: RecordSearchStatus, total: number | undefined): s
 const getSearchingClassName = (isSearching: boolean): string => `motion-safe:transition-opacity ${isSearching ? "opacity-40" : ""}`;
 
 /**
- * 검색 칸 + 태그 줄 + 찾은 기록. 태그만 보려는 경우가 많아 칸에 초점을 주지 않아, 키보드가 결과를 가리지 않게 한다.
+ * 검색 칸 + 태그 줄 + 찾은 기록. 돋보기로 열면 칸에 초점을 주어 바로 쓰게 하고(#596), 주소로 열면(상세의 태그 등) 태그만 보려는 경우가 많아
+ * 초점을 주지 않아 키보드가 결과를 가리지 않게 한다.
  * 받침을 쓰는 중에도 글자가 끊기지 않게 검색어는 주소가 아닌 이 화면의 상태로 둔다. 찾기를 닫으면 함께 사라진다.
  * 찾기는 서버가 한다(#273). 검색어와 태그가 모두 비면 받아 둔 그리드(`grid`)를 그대로 보여 주고 이어 받는다.
  * 앱 복귀·뒤로 가기로 화면을 새로 받아도 기록이 그대로면(판 번호가 같으면) 이어 받은 결과와 스크롤 위치를 지킨다.
@@ -78,6 +79,10 @@ export const RecordSearch = ({ grid, refreshKey, tags, tag }: RecordSearchProps)
   // 태그 줄을 못 읽었거나 아직 세지 않은 태그로 들어와도 고른 태그와 "전체"는 보여 줘야 풀 수 있다
   const shownTags = tag === undefined || tags.some((name) => name.toLowerCase() === tag.toLowerCase()) ? tags : [tag, ...tags];
   const searchBoxRef = useRef<HTMLInputElement>(null);
+  // 돋보기가 잡아 둔 키보드를 이 칸으로 넘긴다. 처음 그려질 때만 본다
+  useEffect(() => {
+    if (takeRecordSearchFocusRequest()) searchBoxRef.current?.focus({ preventScroll: true });
+  }, []);
   const isSearching = search.status === "loading";
   // 마지막으로 다 찾은 결과 수. 결과가 없던 채로 글자를 더 치면 찾는 동안 빈 화면이 사라졌다 나타나 깜빡이므로, 그동안 빈 화면을 둔다
   const [lastFoundTotal, setLastFoundTotal] = useState<number | undefined>(undefined);
