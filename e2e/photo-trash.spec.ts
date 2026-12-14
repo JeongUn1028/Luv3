@@ -5,6 +5,7 @@ import { RECORDS_PATH } from "@/lib/dates/album";
 import { waitForDeleteResponse } from "./support/actions";
 import { createDisposableRecord, deleteRecordWithFiles, moveRecordToTrash } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
+import { fakeFileShare, readSharedFiles, removeFileShare } from "./support/file-share";
 import { createTestName } from "./support/names";
 
 /** 글 안에서 `word`가 몇 줄에 걸쳐 그려졌는지 센다. 낱말 중간에서 줄이 바뀌면 2 이상이다 */
@@ -23,39 +24,6 @@ const countWordLines = (text: Locator, word: string): Promise<number> =>
 const getTrashSection = (page: Page, title: string): Locator => page.getByRole("region", { name: new RegExp(`· ${title}$`) });
 
 const SAVED_FILE_NAME = /^luv3-\d{4}-\d{2}-\d{2}-[0-9a-f]{8}\.jpg$/;
-
-interface SharedFile {
-  name: string;
-  type: string;
-  size: number;
-}
-
-/** 공유 창을 지원하는 휴대폰처럼 꾸미고, 넘긴 파일을 `window.sharedFiles`에 남긴다. `isOpenKept`면 공유 창을 닫지 않는다 */
-const fakeFileShare = async (page: Page, { isOpenKept = false }: { isOpenKept?: boolean } = {}): Promise<void> => {
-  await page.addInitScript((keepsOpen) => {
-    const shared: SharedFile[] = [];
-    Object.assign(window, { sharedFiles: shared });
-    Object.defineProperty(navigator, "canShare", { configurable: true, value: (data: ShareData) => (data.files?.length ?? 0) > 0 });
-    Object.defineProperty(navigator, "share", {
-      configurable: true,
-      value: async (data: ShareData) => {
-        for (const file of data.files ?? []) shared.push({ name: file.name, type: file.type, size: file.size });
-        if (keepsOpen) await new Promise(() => undefined);
-      },
-    });
-  }, isOpenKept);
-};
-
-/** 파일 공유가 없는 브라우저처럼 꾸민다 */
-const removeFileShare = async (page: Page): Promise<void> => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "canShare", { configurable: true, value: undefined });
-    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
-  });
-};
-
-const readSharedFiles = (page: Page): Promise<SharedFile[]> =>
-  page.evaluate(() => (window as unknown as { sharedFiles: SharedFile[] }).sharedFiles);
 
 /** 기록을 지워 휴지통에 사진 한 장을 남기고, 휴지통에서 그 사진을 연다 */
 const openTrashedPhoto = async (page: Page, title: string): Promise<string> => {

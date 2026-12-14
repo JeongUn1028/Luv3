@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchPhotoFile, savePhotoToDevice, type SaveTarget } from "./save-to-device";
+import { fetchPhotoFile, savePhotoToDevice, toSavedPhotoFileName, type SaveTarget } from "./save-to-device";
 
 const photo = new File(["jpeg"], "luv3-2026-11-10-p1.jpg", { type: "image/jpeg" });
 
@@ -90,5 +90,19 @@ describe("fetchPhotoFile", () => {
     const fetchPhoto = async () => new Response("expired", { status: 400 });
 
     await expect(fetchPhotoFile({ url: "https://signed/expired", fileName: "luv3-p1.jpg", fetchPhoto })).rejects.toThrow("사진을 받지 못했어요");
+  });
+});
+
+describe("toSavedPhotoFileName", () => {
+  it("날짜와 사진 id 앞 8자, 경로의 확장자로 짓는다", () => {
+    expect(toSavedPhotoFileName({ date: "2026-12-14", photoId: "0a1b2c3d-4e5f-4000-8000-000000000001", path: "r1/9f8e7d6c.png" })).toBe("luv3-2026-12-14-0a1b2c3d.png");
+  });
+
+  it("경로에 확장자가 없으면 jpg로 짓는다", () => {
+    expect(toSavedPhotoFileName({ date: "2026-12-14", photoId: "p1", path: "r1/p1" })).toBe("luv3-2026-12-14-p1.jpg");
+  });
+
+  it("폴더 이름의 점은 확장자로 보지 않는다", () => {
+    expect(toSavedPhotoFileName({ date: "2026-12-14", photoId: "p1", path: "r1.v2/p1" })).toBe("luv3-2026-12-14-p1.jpg");
   });
 });

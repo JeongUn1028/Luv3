@@ -1,6 +1,7 @@
 import { SETTINGS_TRASH_PATH } from "@/lib/auth/paths";
 import { countDaysBetween, toKstDate } from "@/lib/anniversary";
 import { formatCommentTime } from "@/lib/comments/comment";
+import { toSavedPhotoFileName } from "./save-to-device";
 import type { SignedUrl } from "./signed-urls";
 import { countTrashDaysLeft } from "./trash";
 
@@ -121,12 +122,6 @@ export const toTrashSections = (rows: TrashRow[], signedThumbs: SignedUrl[], now
   return [...sections.values()];
 };
 
-const toFileExtension = (path: string): string => {
-  const fileName = path.split("/").at(-1) ?? "";
-  const dotIndex = fileName.lastIndexOf(".");
-  return dotIndex > 0 ? fileName.slice(dotIndex + 1) : "jpg";
-};
-
 /**
  * 휴지통 사진 한 장을 여는 화면의 값을 만든다. 파일 이름은 기록 날짜(없으면 지운 날)와 사진 id 앞 8자로 짓는다.
  *
@@ -140,7 +135,7 @@ export const toTrashPhotoDetail = (trashRow: TrashRow, signedOriginals: SignedUr
     title: formatRecordLabel(trashRow, toKstDate(now)),
     takenLabel: trashRow.taken_at ? formatCommentTime(trashRow.taken_at, now) : undefined,
     daysLeft: countTrashDaysLeft({ deletedAt: trashRow.deleted_at, now }),
-    fileName: `luv3-${fileDate}-${trashRow.id.slice(0, 8)}.${toFileExtension(trashRow.path)}`,
+    fileName: toSavedPhotoFileName({ date: fileDate, photoId: trashRow.id, path: trashRow.path }),
   };
 };
 
