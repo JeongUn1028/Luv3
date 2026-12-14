@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { CouplePhoto } from "@/components/home/CouplePhoto";
 import { DdayHeader } from "@/components/home/DdayHeader";
 import { CouplePhotoSkeleton, DdaySkeleton, LatestRecordSkeleton, TodoPreviewSkeleton, UpcomingEventSkeleton } from "@/components/home/HomeSkeletons";
+import { HomeLoadFailureMark, HomeLoadFailures } from "@/components/home/HomeLoadFailures";
 import { HomeTile, HomeTileMessage } from "@/components/home/HomeTile";
 import { LatestRecordCard } from "@/components/home/LatestRecordCard";
 import { NotificationBell } from "@/components/home/NotificationBell";
@@ -30,10 +31,14 @@ import { getOpenTodoPreview, TodoLoadError } from "@/lib/todos/queries";
 /** 탭을 오갈 때 받은 지 이 시간(초)이 안 됐으면 서버에 다시 묻지 않는다(#405). `STALE_AFTER_MS`와 같아야 한다. 저장·지우기 뒤의 router.refresh()는 받아 둔 화면을 비운다 */
 export const unstable_dynamicStaleTime = 30;
 
+/** 불러오지 못한 칸에 남기는 짧은 문구. 어느 칸인지와 다시 시도는 맨 위 한 줄에 있다 */
+const LOAD_FAILED_TEXT = "불러오지 못했어요";
+
 /** 홈에 보여 줄 하고 싶은 것 개수(맨 위부터) */
 const TODO_PREVIEW_COUNT = 3;
 
 // 칸마다 세션을 읽고 따로 불러와서, 한 칸이 느리거나 실패해도 나머지 칸은 먼저 보인다.
+// 실패한 칸은 짧은 문구만 두고 맨 위 한 줄 안내와 다시 시도 하나에 알린다(#603).
 // 각 칸에서 회원을 확인하는 이유: 허용목록 밖 계정이 먼저 그려진 칸을 누르지 않게 로그아웃 처리 경로로 보낸다.
 // 확인과 조회는 함께 시작한다(#344)
 
@@ -63,9 +68,10 @@ const HomeCouplePhoto = async () => {
 
   if (photo instanceof CouplePhotoLoadError) {
     return (
-      <p role="alert" className="flex h-[120px] shrink-0 items-center justify-center text-[13px] text-ink-sub">
-        {photo.message}
-      </p>
+      <>
+        <HomeLoadFailureMark part="couple-photo" />
+        <p className="flex h-[120px] shrink-0 items-center justify-center text-[13px] text-ink-sub">커플 사진을 불러오지 못했어요</p>
+      </>
     );
   }
   return <CouplePhoto photo={photo} serverSrc={await pickServerPhotoSrc(photo, "couple")} />;
@@ -77,7 +83,8 @@ const HomeLatestRecord = async () => {
   if (record instanceof AlbumLoadError) {
     return (
       <HomeTile title="최근 데이트" more={{ href: RECORDS_PATH, target: "기록" }} isOutlined>
-        <HomeTileMessage text={record.message} isError />
+        <HomeLoadFailureMark part="latest-record" />
+        <HomeTileMessage text={LOAD_FAILED_TEXT} />
       </HomeTile>
     );
   }
@@ -100,7 +107,8 @@ const HomeUpcomingEvents = async () => {
   if (events instanceof EventLoadError) {
     return (
       <HomeTile title="일정" more={{ href: CALENDAR_PATH, target: "캘린더" }} isOutlined>
-        <HomeTileMessage text={events.message} isError />
+        <HomeLoadFailureMark part="events" />
+        <HomeTileMessage text={LOAD_FAILED_TEXT} />
       </HomeTile>
     );
   }
@@ -124,7 +132,14 @@ const HomeUpcomingEvents = async () => {
 const HomeTodos = async () => {
   const [, preview] = await withCurrentMember(() => catchLoadError(() => getOpenTodoPreview(TODO_PREVIEW_COUNT), TodoLoadError));
 
-  if (preview instanceof TodoLoadError) return <TodoPreview todos={[]} errorMessage={preview.message} />;
+  if (preview instanceof TodoLoadError) {
+    return (
+      <>
+        <HomeLoadFailureMark part="todos" />
+        <TodoPreview todos={[]} isLoadFailed />
+      </>
+    );
+  }
   return <TodoPreview todos={preview.todos} isAllScheduled={preview.isAllScheduled} />;
 };
 
@@ -154,20 +169,22 @@ const HomePage = () => (
     // 52px 로고가 44px 머리글 아래로 4px 나오므로, 로고 아래 간격 14px에 더한다
     className="px-4 pt-[18px] pb-2.5"
   >
-    <LoadingSuspense fallback={<CouplePhotoSkeleton />}>
-      <HomeCouplePhoto />
-    </LoadingSuspense>
-    <div className="mt-4 grid shrink-0 grid-cols-2 gap-2.5">
-      <LoadingSuspense fallback={<LatestRecordSkeleton />}>
-        <HomeLatestRecord />
+    <HomeLoadFailures>
+      <LoadingSuspense fallback={<CouplePhotoSkeleton />}>
+        <HomeCouplePhoto />
       </LoadingSuspense>
-      <LoadingSuspense fallback={<UpcomingEventSkeleton />}>
-        <HomeUpcomingEvents />
+      <div className="mt-4 grid shrink-0 grid-cols-2 gap-2.5">
+        <LoadingSuspense fallback={<LatestRecordSkeleton />}>
+          <HomeLatestRecord />
+        </LoadingSuspense>
+        <LoadingSuspense fallback={<UpcomingEventSkeleton />}>
+          <HomeUpcomingEvents />
+        </LoadingSuspense>
+      </div>
+      <LoadingSuspense fallback={<TodoPreviewSkeleton />}>
+        <HomeTodos />
       </LoadingSuspense>
-    </div>
-    <LoadingSuspense fallback={<TodoPreviewSkeleton />}>
-      <HomeTodos />
-    </LoadingSuspense>
+    </HomeLoadFailures>
   </TabScreen>
 );
 

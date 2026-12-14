@@ -43,9 +43,8 @@ export const HomeTile = ({ title, more, isOutlined = false, children }: HomeTile
 };
 
 interface HomeTileMessageProps {
-  /** 빈 상태 문구. 오류면 `role="alert"`로 알린다 */
+  /** 빈 상태·불러오기 실패 문구. 실패는 홈 맨 위 한 줄이 한 번만 알리므로 여기서는 알리지 않는다(#603) */
   text: string;
-  isError?: boolean;
   /** 문구 아래 바로 가기(첫 기록 남기기 등) */
   action?: { href: string; label: string };
 }
@@ -55,10 +54,10 @@ interface HomeTileMessageProps {
  *
  * @example <HomeTileMessage text="아직 남긴 기록이 없어요" action={{ href: "/dates/new", label: "첫 데이트 남기기" }} />
  */
-export const HomeTileMessage = ({ text, isError = false, action }: HomeTileMessageProps): ReactElement => (
+export const HomeTileMessage = ({ text, action }: HomeTileMessageProps): ReactElement => (
   <div className="my-auto flex flex-col items-center gap-0.5 text-center">
     {/* 칸이 좁아 글자 단위로 끊으면 "주세/요."처럼 한 글자만 다음 줄로 넘어간다 */}
-    <p role={isError ? "alert" : undefined} className="text-[13px] leading-[18px] break-keep text-ink-sub">
+    <p className="text-[13px] leading-[18px] break-keep text-ink-sub">
       {text}
     </p>
     {action && (
