@@ -6,7 +6,9 @@ import { ModalDialog, type ModalDialogHandle } from "@/components/ModalDialog";
 import { RememberedPhoto } from "@/components/RememberedPhoto";
 import type { DetailGroup, DetailPhoto } from "@/lib/dates/detail";
 import { toSlidePhotoLoad } from "@/lib/dates/detail-photo-loading";
+import { toSavedPhotoFileName } from "@/lib/photos/save-to-device";
 import { PhotoPlace } from "./PhotoPlace";
+import { PhotoSaveButton } from "./PhotoSaveButton";
 import { ZoomablePhotoFrame } from "./ZoomablePhotoFrame";
 
 /** 크게 보기를 여는 기능 */
@@ -21,6 +23,8 @@ interface PhotoViewerProps {
   groups: DetailGroup[];
   /** 사진 대체 텍스트와 창 이름에 쓰는 기록 제목 */
   title: string;
+  /** 기록 날짜(YYYY-MM-DD, 기간이면 시작일). 저장할 파일 이름에 쓴다 */
+  date: string;
   /** 닫히면 마지막으로 보던 사진의 순서를 넘긴다. 상세도 그 사진으로 돌아간다 */
   onClose: (index: number) => void;
 }
@@ -32,10 +36,12 @@ interface ViewerSlidesProps {
   onSelect: (index: number) => void;
   /** 아래로 밀어 닫으면 부른다 */
   onDismiss: () => void;
+  /** 원본을 다 받으면 받은 주소를 넘긴다. 저장 버튼이 같은 주소로 받아 브라우저가 받아 둔 사진을 다시 쓴다 */
+  onOriginalLoaded: (photoId: string, url: string) => void;
 }
 
 /** 넘겨 보는 사진 줄. 열 때마다 새로 그려 연 사진에서 시작한다 */
-const ViewerSlides = ({ photos, title, startIndex, onSelect, onDismiss }: ViewerSlidesProps): ReactElement => {
+const ViewerSlides = ({ photos, title, startIndex, onSelect, onDismiss, onOriginalLoaded }: ViewerSlidesProps): ReactElement => {
   // 확대한 동안에는 한 손가락 끌기로 사진을 옮기므로 사진 줄을 밀어 넘기지 않는다. 두 손가락을 대는 순간도 넘기기를 시작하지 않는다
   const isZoomedRef = useRef(false);
   // 한 손가락으로 사진 줄을 끌던 중 두 번째 손가락이 닿으면 Embla가 끈 힘으로 넘겨 버리므로, 두 손가락을 댄 사진으로 되돌린다
@@ -122,7 +128,14 @@ const ViewerSlides = ({ photos, title, startIndex, onSelect, onDismiss }: Viewer
                           draggable={false}
                           loading="eager"
                           fetchPriority={loads[index] === "now" ? "high" : "low"}
-                          onLoaded={() => markShown(id)}
+                          // 저장 버튼이 미리 받는 요청(fetch, CORS)과 같은 방식으로 받아야 브라우저가 받아 둔 원본을 저장에 다시 쓴다.
+                          // 중간 크기가 없는 예전 사진은 상세 칸이 CORS 없이 받은 원본과 같은 주소다. 저장소가 Origin 없는 요청에도
+                          // Access-Control-Allow-Origin: *을 보내(Vary: Origin 없음) 그 받아 둔 사진으로도 막히지 않는다
+                          crossOrigin="anonymous"
+                          onLoaded={(image) => {
+                            markShown(id);
+                            onOriginalLoaded(id, image.src);
+                          }}
                           style={zoomStyle}
                           className={`max-h-full max-w-full object-contain ${shownIds.has(id) ? "" : "opacity-0"}`}
                         />
@@ -156,17 +169,20 @@ const ViewerSlides = ({ photos, title, startIndex, onSelect, onDismiss }: Viewer
 /**
  * 기록 사진 크게 보기(#350). 화면 전체에 원본을 자르지 않고 원래 비율로 보여 주고, 좌우로 넘기며 사진 아래에 장소와 모음 한마디를 둔다.
  * 두 손가락·두 번 누르기로 확대하고, 원래 크기에서 아래로 밀어 닫는다.
+ * 저장 버튼(#604)은 손동작을 받는 사진 칸 밖, 아래 장소 줄 오른쪽에 둔다.
  * 초점과 Esc 닫기는 공통 전체 화면 창(`ModalDialog`)을 따른다.
  *
- * @example <PhotoViewer ref={viewerRef} photos={photos} groups={groups} title={title} onClose={(index) => emblaApi?.scrollTo(index, true)} />
+ * @example <PhotoViewer ref={viewerRef} photos={photos} groups={groups} title={title} date={date} onClose={(index) => emblaApi?.scrollTo(index, true)} />
  */
-export const PhotoViewer = ({ ref, photos, groups, title, onClose }: PhotoViewerProps): ReactElement => {
+export const PhotoViewer = ({ ref, photos, groups, title, date, onClose }: PhotoViewerProps): ReactElement => {
   const modalRef = useRef<ModalDialogHandle>(null);
   // 닫는 움직임(약 150ms) 중에 다시 열면 isOpen이 그대로라 사진 줄이 다시 그려지지 않으므로, 열 때마다 바뀌는 열쇠로 새로 그린다
   const [openCount, setOpenCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [startIndex, setStartIndex] = useState(0);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  // 사진마다 원본을 받은 주소. 열 때마다 비워, 오래전에 받아 만료됐을 수 있는 주소로 저장하지 않는다
+  const [loadedUrls, setLoadedUrls] = useState<ReadonlyMap<string, string>>(() => new Map());
   useImperativeHandle(
     ref,
     () => ({
@@ -174,6 +190,7 @@ export const PhotoViewer = ({ ref, photos, groups, title, onClose }: PhotoViewer
         setOpenCount((count) => count + 1);
         setStartIndex(index);
         setSelectedIndex(index);
+        setLoadedUrls(new Map());
         setIsOpen(true);
         modalRef.current?.open();
       },
@@ -183,6 +200,9 @@ export const PhotoViewer = ({ ref, photos, groups, title, onClose }: PhotoViewer
 
   const current = photos[selectedIndex];
   const caption = groups.find(({ id }) => id === current?.groupId)?.caption;
+  // 같은 사진에 두 번 알릴 수 있어 주소가 같으면 그대로 둔다
+  const handleOriginalLoaded = (photoId: string, url: string) =>
+    setLoadedUrls((urls) => (urls.get(photoId) === url ? urls : new Map(urls).set(photoId, url)));
 
   return (
     <ModalDialog
@@ -196,10 +216,30 @@ export const PhotoViewer = ({ ref, photos, groups, title, onClose }: PhotoViewer
         onClose(selectedIndex);
       }}
     >
-      {isOpen && <ViewerSlides key={openCount} photos={photos} title={title} startIndex={startIndex} onSelect={setSelectedIndex} onDismiss={() => modalRef.current?.close()} />}
-      <div aria-live="polite" className="flex min-h-[88px] shrink-0 flex-col gap-1.5 px-4 pt-3 pb-[max(1rem,var(--bottom-safe-inset))]">
-        {current && <PhotoPlace place={current.place} placeName={current.placeName} />}
-        {caption && <p className="text-[14px] leading-[1.5] break-words whitespace-pre-line text-ink">{caption}</p>}
+      {isOpen && (
+        <ViewerSlides
+          key={openCount}
+          photos={photos}
+          title={title}
+          startIndex={startIndex}
+          onSelect={setSelectedIndex}
+          onDismiss={() => modalRef.current?.close()}
+          onOriginalLoaded={handleOriginalLoaded}
+        />
+      )}
+      <div className="flex min-h-[88px] shrink-0 items-start gap-3 px-4 pt-3 pb-[max(1rem,var(--bottom-safe-inset))]">
+        <div aria-live="polite" className="flex min-w-0 flex-1 flex-col gap-1.5">
+          {current && <PhotoPlace place={current.place} placeName={current.placeName} />}
+          {caption && <p className="text-[14px] leading-[1.5] break-words whitespace-pre-line text-ink">{caption}</p>}
+        </div>
+        {isOpen && current?.original && (
+          <PhotoSaveButton
+            // 사진을 넘기거나 원본을 새 주소로 다시 받으면 받기 상태를 처음부터 시작한다
+            key={`${openCount}-${current.id}-${loadedUrls.get(current.id) ?? ""}`}
+            url={loadedUrls.get(current.id)}
+            fileName={toSavedPhotoFileName({ date, photoId: current.id, path: current.original.path })}
+          />
+        )}
       </div>
     </ModalDialog>
   );

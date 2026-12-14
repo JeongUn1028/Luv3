@@ -185,6 +185,15 @@ export const ChevronDownIcon = ({ className }: IconProps): ReactElement => (
   </LineIcon>
 );
 
+/** 내려받기(아래 화살표와 받침). 사진 크게 보기의 저장 버튼에 쓴다 */
+export const DownloadIcon = ({ className }: IconProps): ReactElement => (
+  <LineIcon className={className}>
+    <path d="M12 4.5v10.5" />
+    <path d="m7.5 10.5 4.5 4.5 4.5-4.5" />
+    <path d="M5 16.5v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2" />
+  </LineIcon>
+);
+
 /** 카메라 아이콘. 홈 커플 사진 모서리의 바꾸기 버튼에 쓴다 */
 export const CameraIcon = ({ className }: IconProps): ReactElement => (
   <LineIcon className={className}>
