@@ -275,6 +275,17 @@ export const addLocatedPhotoRows = async (
 };
 
 /**
+ * 기록 날짜(YYYY-MM-DD, 기간이면 시작일)를 읽는다. 시드 기록은 만든 날이라, 자정을 넘겨 도는 테스트는 오늘 대신 이 값을 쓴다.
+ *
+ * @example const date = await getRecordDate(PHOTO_RECORD.id)
+ */
+export const getRecordDate = async (recordId: string): Promise<string> => {
+  const { data, error } = await createAdminClient().from("dates").select("date").eq("id", recordId).single();
+  if (error) throw new Error(`기록 날짜 읽기 실패: ${error.message}`);
+  return data.date;
+};
+
+/**
  * 기록의 사진 id를 사진 순서대로 읽는다.
  *
  * @example const [firstPhotoId] = await getRecordPhotoIds(id)

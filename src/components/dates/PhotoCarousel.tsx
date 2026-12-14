@@ -17,6 +17,8 @@ interface PhotoCarouselProps {
   groups: DetailGroup[];
   /** 사진 대체 텍스트에 쓰는 기록 제목 */
   title: string;
+  /** 기록 날짜(YYYY-MM-DD, 기간이면 시작일). 크게 보기에서 저장할 파일 이름에 쓴다(#604) */
+  date: string;
   /** 처음 펼칠 사진의 순서. 지도에서 고른 사진부터 보여 줄 때 쓴다(#249) */
   startIndex?: number;
 }
@@ -30,7 +32,7 @@ const navButtonClassName =
  * 사진은 지금 사진을 먼저 받고, 다 받으면 앞뒤 한 장을 미리 받는다(#313). 처음 펼친 사진은 사진을 받는 동안 썸네일을 먼저 보여 준다.
  * 칸에는 상세용 중간 크기(없으면 원본)를 그리고, 크게 보기는 원본을 쓴다(#411)
  */
-export const PhotoCarousel = ({ photos, groups, title, startIndex = 0 }: PhotoCarouselProps): ReactElement => {
+export const PhotoCarousel = ({ photos, groups, title, date, startIndex = 0 }: PhotoCarouselProps): ReactElement => {
   const [viewportRef, emblaApi] = useEmblaCarousel({ startIndex });
   const [selectedIndex, setSelectedIndex] = useState(startIndex);
   const total = photos.length;
@@ -162,7 +164,7 @@ export const PhotoCarousel = ({ photos, groups, title, startIndex = 0 }: PhotoCa
           {currentCaption && <span className="mt-2 block text-[14px] leading-[1.5] break-words whitespace-pre-line text-ink">{currentCaption}</span>}
         </p>
       </section>
-      <PhotoViewer ref={viewerRef} photos={photos} groups={groups} title={title} onClose={handleViewerClose} />
+      <PhotoViewer ref={viewerRef} photos={photos} groups={groups} title={title} date={date} onClose={handleViewerClose} />
     </>
   );
 };

@@ -36,6 +36,27 @@ export const savePhotoToDevice = async (file: File, { canShare, share, download 
   return "downloaded";
 };
 
+interface ToSavedPhotoFileNameParams {
+  /** 기록 날짜(YYYY-MM-DD). 휴지통은 기록이 지워졌으면 지운 날이다 */
+  date: string;
+  photoId: string;
+  /** album 버킷 안의 원본 경로. 확장자를 여기서 읽는다 */
+  path: string;
+}
+
+/**
+ * 휴대폰에 저장할 사진 파일 이름. 날짜와 사진 id 앞 8자로 짓고, 확장자는 원본 경로를 따른다(없으면 jpg).
+ * 휴지통(#328)과 크게 보기(#604)가 같은 이름을 쓴다.
+ *
+ * @example toSavedPhotoFileName({ date: "2026-12-14", photoId: "0a1b2c3d-…", path: "r1/0a1b2c3d.jpg" }) // "luv3-2026-12-14-0a1b2c3d.jpg"
+ */
+export const toSavedPhotoFileName = ({ date, photoId, path }: ToSavedPhotoFileNameParams): string => {
+  const pathName = path.split("/").at(-1) ?? "";
+  const dotIndex = pathName.lastIndexOf(".");
+  const extension = dotIndex > 0 ? pathName.slice(dotIndex + 1) : "jpg";
+  return `luv3-${date}-${photoId.slice(0, 8)}.${extension}`;
+};
+
 /** 사진을 받지 못했을 때 */
 export class PhotoFileLoadError extends Error {
   constructor(options?: ErrorOptions) {
