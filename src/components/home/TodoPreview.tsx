@@ -8,8 +8,8 @@ interface TodoPreviewProps {
   todos: Todo[];
   /** '아직'은 비었지만 하지 않은 것이 모두 일정 잡혔는지(#497). 비었다고 하지 않고 그렇다고 알린다 */
   isAllScheduled?: boolean;
-  /** 불러오기 실패 문구. 있으면 `todos` 대신 보여 준다 */
-  errorMessage?: string;
+  /** 불러오지 못했는지. 그러면 `todos` 대신 짧은 문구만 둔다. 알림은 홈 맨 위 한 줄이 한 번만 한다(#603) */
+  isLoadFailed?: boolean;
 }
 
 /**
@@ -18,9 +18,9 @@ interface TodoPreviewProps {
  *
  * @example <TodoPreview todos={preview.todos} isAllScheduled={preview.isAllScheduled} />
  */
-export const TodoPreview = ({ todos, isAllScheduled = false, errorMessage }: TodoPreviewProps): ReactElement => {
+export const TodoPreview = ({ todos, isAllScheduled = false, isLoadFailed = false }: TodoPreviewProps): ReactElement => {
   const titleId = useId();
-  const isEmpty = !errorMessage && todos.length === 0 && !isAllScheduled;
+  const isEmpty = !isLoadFailed && todos.length === 0 && !isAllScheduled;
 
   return (
     <section aria-labelledby={titleId} className="press-card-group relative mt-4 shrink-0 rounded-[16px] bg-surface px-3.5 py-3">
@@ -34,10 +34,8 @@ export const TodoPreview = ({ todos, isAllScheduled = false, errorMessage }: Tod
           </Link>
         )}
       </div>
-      {errorMessage ? (
-        <p role="alert" className="mt-2 text-[13px] leading-5 text-ink-sub">
-          {errorMessage}
-        </p>
+      {isLoadFailed ? (
+        <p className="mt-2 text-[13px] leading-5 text-ink-sub">불러오지 못했어요</p>
       ) : isAllScheduled && todos.length === 0 ? (
         <p className="mt-2 text-[13px] leading-5 text-ink-sub">모두 일정이 잡혔어요</p>
       ) : isEmpty ? (
