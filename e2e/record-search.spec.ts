@@ -1,11 +1,23 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { returnToApp, signInWithOwnSession } from "./support/actions";
-import { createDisposableRecord, createDisposableRecords, getRecordIdsByTitle, renameRecord, setRecordSearchFields, setRecordTags } from "./support/seed";
+import {
+  createDisposableRecord,
+  createDisposableRecords,
+  getRecordIdsByTitle,
+  renameRecord,
+  setRecordGroupsLocation,
+  setRecordSearchFields,
+  setRecordTags,
+} from "./support/seed";
 import { expect, getScrollArea, getScrollAreaOverflow, openScreen, test } from "./support/test";
 
 /** 나란히 도는 테스트의 기록과 섞이지 않는 낱말. 태그 10자 제한 안에 들어온다 */
 const createWord = (): string => `찾기${randomUUID().slice(0, 6)}`;
+
+/** 숫자·영문 없이 한글로만 된 낱말. 무작위 16진수 한 글자를 한글 한 글자로 바꾼다 */
+const createHangulWord = (): string =>
+  Array.from(randomUUID().replaceAll("-", "").slice(0, 6), (digit) => String.fromCharCode(0xac00 + Number.parseInt(digit, 16) * 37)).join("");
 
 const getRecordLink = (page: Page, title: string) => page.getByRole("link", { name: new RegExp(title) });
 
@@ -126,6 +138,30 @@ test.describe("기록 찾기", () => {
         await expect(getRecordLink(page, title)).toBeVisible();
         await expect(page.getByRole("status").filter({ hasText: "기록 1개" })).toBeVisible();
       }
+    } finally {
+      await deleteRecord();
+    }
+  });
+
+  test("장소 이름이 없는 모음은 화면에 보이는 짧은 동네 이름으로 찾고, 찾는 칸 안내에 장소가 있다(#601)", async ({ page }) => {
+    // Arrange: 동네 이름은 숫자를 떼어 줄이므로, 다른 기록과 섞이지 않는 낱말을 한글로만 만든다
+    const id = randomUUID();
+    const word = `${createHangulWord()}숲`;
+    const title = `E2E 찾기 동네 ${createWord()}`;
+    const deleteRecord = await createDisposableRecord({ id, title });
+    await setRecordGroupsLocation(id, { place: `이투이구 ${word}1가2동`, lat: 37.54, lng: 127.05 });
+
+    try {
+      await openSearch(page);
+      const searchBox = page.getByRole("searchbox", { name: "기록 찾기" });
+
+      // Act
+      await searchBox.fill(`${word}동`);
+
+      // Assert
+      await expect(searchBox).toHaveAttribute("placeholder", "제목, 글, 한마디, 장소");
+      await expect(getRecordLink(page, title)).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: "기록 1개" })).toBeVisible();
     } finally {
       await deleteRecord();
     }
