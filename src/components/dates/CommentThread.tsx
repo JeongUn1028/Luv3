@@ -187,7 +187,7 @@ export const CommentThread = ({ recordId, comments, memberNickname, memberId }: 
         onSaved={handleSaved}
       />
       <ModalDialog ref={modalRef} title="이 댓글을 지울까요?" description="두 사람 화면에서 모두 지워지고 되돌릴 수 없어요." onClose={handleDialogClose}>
-        <ModalActions cancelLabel="취소" onCancel={() => modalRef.current?.close()} confirmLabel="지우기" onConfirm={handleConfirmDelete} />
+        <ModalActions cancelLabel="취소" onCancel={() => modalRef.current?.close()} confirmLabel="지우기" onConfirm={handleConfirmDelete} isDestructive />
       </ModalDialog>
     </>
   );

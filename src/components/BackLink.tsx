@@ -59,7 +59,7 @@ export const BackLink = ({ href, skipsHistory = false, shouldConfirmLeave = fals
       </Link>
       {shouldConfirmLeave && (
         <ModalDialog ref={modalRef} title="쓰던 내용을 버리고 나갈까요?" description="저장하지 않은 내용은 사라져요.">
-          <ModalActions cancelLabel="계속 쓰기" onCancel={() => modalRef.current?.close()} confirmLabel="나가기" onConfirm={handleConfirmLeave} />
+          <ModalActions cancelLabel="계속 쓰기" onCancel={() => modalRef.current?.close()} confirmLabel="나가기" onConfirm={handleConfirmLeave} isDestructive />
         </ModalDialog>
       )}
     </>
