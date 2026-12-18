@@ -298,7 +298,7 @@ test.describe("다시 로그인 창", () => {
     try {
       // Act
       await getSessionDialog(page).getByLabel("이메일").fill("nobody@example.com");
-      await getSessionDialog(page).getByLabel("비밀번호").fill("wrong-password");
+      await getSessionDialog(page).getByLabel("비밀번호", { exact: true }).fill("wrong-password");
       await getSessionDialog(page).getByRole("button", { name: "로그인" }).click();
       await expect(getSessionDialog(page).getByRole("button", { name: "확인 중…" })).toBeDisabled();
       await page.keyboard.press("Escape");

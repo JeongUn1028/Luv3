@@ -44,7 +44,7 @@ const getMemberPassword = (): string => {
 const signInAgain = async (page: Page, password: string, email: string = E2E_MEMBER.email): Promise<void> => {
   const dialog = getDialog(page);
   await dialog.getByLabel("이메일").fill(email);
-  await dialog.getByLabel("비밀번호").fill(password);
+  await dialog.getByLabel("비밀번호", { exact: true }).fill(password);
   await dialog.getByRole("button", { name: "로그인" }).click();
 };
 
@@ -138,7 +138,7 @@ test.describe("쓰는 중에 로그인이 풀리면", () => {
     await dialog.getByLabel("이메일").fill(E2E_MEMBER.email);
     await transition.release();
     await expect(page.getByText(TODO.content).locator("visible=true")).toBeVisible();
-    await dialog.getByLabel("비밀번호").fill(getMemberPassword());
+    await dialog.getByLabel("비밀번호", { exact: true }).fill(getMemberPassword());
     await dialog.getByRole("button", { name: "로그인" }).click();
 
     // Assert: 칸에 보이던 이메일이 비었다고 막지 않고 로그인한다
@@ -159,7 +159,7 @@ test.describe("쓰는 중에 로그인이 풀리면", () => {
       await saveTodoUntilSessionDialog(page);
       await signInAgain(page, "wrong-password");
       await expect(getDialog(page).getByRole("alert")).toContainText("맞지 않아요");
-      await expect(getDialog(page).getByLabel("비밀번호")).toHaveValue("");
+      await expect(getDialog(page).getByLabel("비밀번호", { exact: true })).toHaveValue("");
       await expect(getDialog(page).getByLabel("이메일")).toHaveValue(E2E_MEMBER.email);
       await signInAgain(page, getMemberPassword());
       await expect(getDialog(page)).toBeHidden();
@@ -194,6 +194,28 @@ test.describe("쓰는 중에 로그인이 풀리면", () => {
     expect(new URL(page.url()).pathname).toBe("/calendar");
   });
 
+  test("다시 로그인 창에서도 보기를 누르면 적은 비밀번호가 보이고, 그 값으로 로그인한다(#600)", async ({ page }) => {
+    // Arrange: 저장하지 않으므로 지울 할 일이 없다
+    await openNewTodoFromList(page);
+    await page.locator("main").getByRole("textbox").locator("visible=true").fill("E2E 저장하지 않는 할 일");
+    await dropSession(page);
+    await saveTodoUntilSessionDialog(page);
+    const dialog = getDialog(page);
+    const passwordField = dialog.getByLabel("비밀번호", { exact: true });
+    await dialog.getByLabel("이메일").fill(E2E_MEMBER.email);
+    await passwordField.fill(getMemberPassword());
+
+    // Act
+    await dialog.getByRole("button", { name: "비밀번호 보기" }).tap();
+
+    // Assert
+    await expect(passwordField).toHaveAttribute("type", "text");
+    await expect(passwordField).toHaveValue(getMemberPassword());
+    await expect(passwordField).toBeFocused();
+    await dialog.getByRole("button", { name: "로그인" }).tap();
+    await expect(dialog).toBeHidden();
+  });
+
   // 로그인 화면(#555)처럼 칸 오류와 창 안내를 함께 보여 준다. 브라우저 말풍선은 쓰지 않는다(#576)
   test("빈칸으로 로그인을 누르면 보내지 않고 칸 아래 앱 문구와 창 안내를 보여 주며 첫 빈칸으로 초점을 옮기고, 모두 채우면 안내를 지운다", async ({ page }) => {
     // Arrange: 저장하지 않으므로 지울 할 일이 없다
@@ -203,7 +225,7 @@ test.describe("쓰는 중에 로그인이 풀리면", () => {
     await saveTodoUntilSessionDialog(page);
     const dialog = getDialog(page);
     const emailField = dialog.getByLabel("이메일");
-    const passwordField = dialog.getByLabel("비밀번호");
+    const passwordField = dialog.getByLabel("비밀번호", { exact: true });
     let signInRequestCount = 0;
     await page.route(
       (url) => url.pathname.endsWith("/auth/v1/token") && url.searchParams.get("grant_type") === "password",

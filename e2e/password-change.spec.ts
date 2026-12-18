@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { SETTINGS_PASSWORD_PATH } from "@/lib/auth/paths";
 import { createDisposableMember } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
-import { signIn, signInToHome, signOutFromSettings } from "./support/actions";
+import { NEW_PASSWORD_LABEL, signIn, signInToHome, signOutFromSettings } from "./support/actions";
 
 const NEW_PASSWORD = "e2e-new-password-1234";
 
@@ -12,13 +12,13 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 const openPasswordScreen = async (page: Page, email: string, password: string): Promise<void> => {
   await signInToHome(page, email, password);
-  await openScreen(page, SETTINGS_PASSWORD_PATH, page.getByLabel("현재 비밀번호"));
+  await openScreen(page, SETTINGS_PASSWORD_PATH, page.getByLabel("현재 비밀번호", { exact: true }));
 };
 
 const fillPasswords = async (page: Page, { current, next, confirm = next }: { current: string; next: string; confirm?: string }): Promise<void> => {
-  await page.getByLabel("현재 비밀번호").fill(current);
-  await page.getByLabel("새 비밀번호", { exact: true }).fill(next);
-  await page.getByLabel("새 비밀번호 확인").fill(confirm);
+  await page.getByLabel("현재 비밀번호", { exact: true }).fill(current);
+  await page.getByLabel(NEW_PASSWORD_LABEL, { exact: true }).fill(next);
+  await page.getByLabel("새 비밀번호 확인", { exact: true }).fill(confirm);
 };
 
 const getSubmitButton = (page: Page) => page.getByRole("button", { name: "비밀번호 바꾸기" });
@@ -42,7 +42,7 @@ test.describe("비밀번호 바꾸기", () => {
     await signInToHome(page, email, password);
     await openScreen(page, "/settings", page.getByRole("link", { name: "비밀번호 바꾸기" }));
     await page.getByRole("link", { name: "비밀번호 바꾸기" }).click();
-    await page.getByLabel("현재 비밀번호").waitFor();
+    await page.getByLabel("현재 비밀번호", { exact: true }).waitFor();
 
     // Act
     await fillPasswords(page, { current: password, next: NEW_PASSWORD });
@@ -71,15 +71,15 @@ test.describe("비밀번호 바꾸기", () => {
 
     // Assert: 틀린 칸만 비우고 새 비밀번호는 남긴다
     await expect(page.locator("main").getByRole("alert")).toContainText("현재 비밀번호가 맞지 않아요");
-    await expect(page.getByLabel("현재 비밀번호")).toHaveValue("");
-    await expect(page.getByLabel("새 비밀번호", { exact: true })).toHaveValue(NEW_PASSWORD);
+    await expect(page.getByLabel("현재 비밀번호", { exact: true })).toHaveValue("");
+    await expect(page.getByLabel(NEW_PASSWORD_LABEL, { exact: true })).toHaveValue(NEW_PASSWORD);
 
     // 다시 적기 시작하면 지난 안내를 지운다
-    await page.getByLabel("현재 비밀번호").fill("다시 적는 중");
+    await page.getByLabel("현재 비밀번호", { exact: true }).fill("다시 적는 중");
     await expect(page.locator("main").getByRole("alert")).toBeHidden();
 
     await page.reload();
-    await expect(page.getByLabel("현재 비밀번호")).toBeVisible();
+    await expect(page.getByLabel("현재 비밀번호", { exact: true })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe(SETTINGS_PASSWORD_PATH);
 
     // 틀린 뒤에 맞게 적으면 바뀐다
@@ -106,7 +106,7 @@ test.describe("비밀번호 바꾸기", () => {
     await expect(page.getByText("새 비밀번호와 같게 적어 주세요")).toBeVisible();
 
     // 새 비밀번호 칸을 고쳐도 확인 칸과의 비교가 달라지므로 안내를 지운다
-    await page.getByLabel("새 비밀번호", { exact: true }).fill(`${NEW_PASSWORD}x`);
+    await page.getByLabel(NEW_PASSWORD_LABEL, { exact: true }).fill(`${NEW_PASSWORD}x`);
     await expect(page.getByText("새 비밀번호와 같게 적어 주세요")).toBeHidden();
 
     expect(authRequests).toEqual([]);
@@ -118,7 +118,7 @@ test.describe("비밀번호 바꾸기", () => {
     await signInToHome(page, email, password);
     await openScreen(page, "/settings", page.getByRole("link", { name: "비밀번호 바꾸기" }));
     await page.getByRole("link", { name: "비밀번호 바꾸기" }).click();
-    await page.getByLabel("현재 비밀번호").waitFor();
+    await page.getByLabel("현재 비밀번호", { exact: true }).waitFor();
     await fillPasswords(page, { current: password, next: NEW_PASSWORD });
 
     // Act
@@ -131,15 +131,15 @@ test.describe("비밀번호 바꾸기", () => {
       .toBe("");
 
     await page.getByRole("link", { name: "비밀번호 바꾸기" }).click();
-    await expect(page.getByLabel("현재 비밀번호")).toHaveValue("");
+    await expect(page.getByLabel("현재 비밀번호", { exact: true })).toHaveValue("");
   });
 
   test("화면에 비밀번호 관리자가 계정을 알아볼 칸이 있다", async ({ page }) => {
     await openPasswordScreen(page, email, password);
 
     await expect(page.locator('input[autocomplete="username"]')).toHaveValue(email);
-    await expect(page.getByLabel("현재 비밀번호")).toHaveAttribute("autocomplete", "current-password");
-    await expect(page.getByLabel("새 비밀번호", { exact: true })).toHaveAttribute("autocomplete", "new-password");
-    await expect(page.getByLabel("새 비밀번호 확인")).toHaveAttribute("autocomplete", "new-password");
+    await expect(page.getByLabel("현재 비밀번호", { exact: true })).toHaveAttribute("autocomplete", "current-password");
+    await expect(page.getByLabel(NEW_PASSWORD_LABEL, { exact: true })).toHaveAttribute("autocomplete", "new-password");
+    await expect(page.getByLabel("새 비밀번호 확인", { exact: true })).toHaveAttribute("autocomplete", "new-password");
   });
 });

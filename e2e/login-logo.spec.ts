@@ -158,7 +158,7 @@ test.describe("로그인 화면 로고", () => {
     // Assert: 로고가 새로 그려졌다면 다시 시작한 움직임이 남는다
     const playStates = await logo.evaluate((element) => element.getAnimations({ subtree: true }).map((animation) => animation.playState));
     expect(playStates.every((state) => state === "finished")).toBe(true);
-    await expect(page.getByLabel("비밀번호")).toHaveValue("");
+    await expect(page.getByLabel("비밀번호", { exact: true })).toHaveValue("");
   });
 
   test("앱 안에서 로그아웃해 들어와도 로고를 그린다", async ({ page }) => {

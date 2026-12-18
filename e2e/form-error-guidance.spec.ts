@@ -4,7 +4,7 @@ import { TAG_MAX_LENGTH } from "@/lib/dates/tags";
 import { E2E_MEMBER, E2E_TODOS } from "./support/constants";
 import { createDisposableRecord, createDisposableTodo, setRecordSearchFields } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
-import { getLogoutDialog, getSaveButton, getSubmitButton, getTab, pickPhoto, signOutFromSettings } from "./support/actions";
+import { NEW_PASSWORD_LABEL, getLogoutDialog, getSaveButton, getSubmitButton, getTab, pickPhoto, signOutFromSettings } from "./support/actions";
 import { createTestName } from "./support/names";
 
 // 입력 오류·실패 안내를 어디에 보이고 언제 지우는지 고정한다(#531)
@@ -151,9 +151,9 @@ test.describe("저장할 때 입력 오류가 있으면", () => {
 
   test("비밀번호 폼도 첫 오류 칸으로 초점을 옮기고 폼 안내를 보여 준다", async ({ page }) => {
     // Arrange
-    const currentField = page.getByLabel("현재 비밀번호");
+    const currentField = page.getByLabel("현재 비밀번호", { exact: true });
     await openScreen(page, "/settings/password", currentField);
-    await page.getByLabel("새 비밀번호", { exact: true }).fill("short-pass");
+    await page.getByLabel(NEW_PASSWORD_LABEL, { exact: true }).fill("short-pass");
 
     // Act: 현재 비밀번호는 비우고, 새 비밀번호는 짧게 적어 저장한다
     await getSubmitButton(page).tap();
@@ -171,7 +171,7 @@ test.describe("로그인을 빈칸으로 누르면", () => {
   test("서버에 보내지 않고 칸 아래 앱 문구와 안내를 보여 주며 첫 빈칸으로 초점을 옮기고, 모두 채우면 안내를 지운다", async ({ page }) => {
     // Arrange
     const emailField = page.getByLabel("이메일");
-    const passwordField = page.getByLabel("비밀번호");
+    const passwordField = page.getByLabel("비밀번호", { exact: true });
     const loginAlert = page.locator("main").getByRole("alert").locator("visible=true");
     let signInRequestCount = 0;
     await page.route("**/auth/v1/token*", (route) => {
