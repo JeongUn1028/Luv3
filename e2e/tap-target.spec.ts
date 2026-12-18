@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Locator } from "@playwright/test";
 import { PHOTO_FIXTURE_PATH } from "./support/constants";
+import { SETTINGS_PASSWORD_PATH } from "@/lib/auth/paths";
 import { TODOS_PATH } from "@/lib/todos/list";
 import { createTestName } from "./support/names";
 import { createDisposableEvent, createDisposableRecord, createDisposableRecords, createDisposableTodo, linkTodoEvent, setRecordTags } from "./support/seed";
@@ -189,5 +190,13 @@ test.describe("누름 영역", () => {
     } finally {
       await deleteRecords();
     }
+  });
+
+  test("비밀번호 칸의 보기 버튼은 44px 영역을 눌러도 눌린다(#600)", async ({ page }) => {
+    // Arrange
+    await openScreen(page, SETTINGS_PASSWORD_PATH, page.getByLabel("현재 비밀번호", { exact: true }));
+
+    // Act & Assert
+    expect(await getMissedPoints(page.getByRole("button", { name: "현재 비밀번호 보기" }))).toEqual([]);
   });
 });

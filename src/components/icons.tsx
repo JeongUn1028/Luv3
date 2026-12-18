@@ -201,3 +201,21 @@ export const CameraIcon = ({ className }: IconProps): ReactElement => (
     <circle cx="12" cy="13" r="3.5" />
   </LineIcon>
 );
+
+/** 눈(가린 비밀번호 보기). 비밀번호 칸의 보기 버튼에 쓴다 */
+export const EyeIcon = ({ className }: IconProps): ReactElement => (
+  <LineIcon className={className}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </LineIcon>
+);
+
+/** 빗금 친 눈(보이는 비밀번호 숨기기). 비밀번호 칸의 숨기기 버튼에 쓴다 */
+export const EyeOffIcon = ({ className }: IconProps): ReactElement => (
+  <LineIcon className={className}>
+    <path d="M9.9 5.7A9.5 9.5 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4" />
+    <path d="M14.1 14.2a3 3 0 0 1-4.3-4.3" />
+    <path d="M17.2 17.3A9.3 9.3 0 0 1 12 18.5C6 18.5 2.5 12 2.5 12a17 17 0 0 1 4.3-5.2" />
+    <path d="m3.5 3.5 17 17" />
+  </LineIcon>
+);

@@ -127,6 +127,8 @@ type TextFieldProps = FieldFrameProps &
   ControlProps<"input"> & {
     /** 바탕이 surface인 창 안에 둘 때 */
     isInDialog?: boolean;
+    /** 칸 안 오른쪽에 겹쳐 둘 44px 버튼(비밀번호 보기). 있으면 글자가 버튼 밑으로 들어가지 않게 칸 오른쪽 여백을 넓힌다 */
+    trailing?: ReactNode;
   };
 
 /**
@@ -144,20 +146,34 @@ export const TextField = ({
   className,
   describedBy,
   isInDialog = false,
+  trailing,
   onChange,
   ...inputProps
-}: TextFieldProps): ReactElement => (
-  <FormField id={id} label={label} hint={hint} aside={aside} error={error} shouldAnnounceError={shouldAnnounceError} className={className}>
+}: TextFieldProps): ReactElement => {
+  const input = (
     <input
       {...inputProps}
       id={id}
       aria-invalid={Boolean(error)}
       aria-describedby={toDescribedBy(id, error, describedBy)}
       onChange={(event) => onChange(event.target.value)}
-      className={isInDialog ? `${FIELD_CONTROL_LAYOUT} ${dialogFieldBoxClassName}` : fieldControlClassName}
+      className={`${isInDialog ? `${FIELD_CONTROL_LAYOUT} ${dialogFieldBoxClassName}` : fieldControlClassName}${trailing ? " pr-12" : ""}`}
     />
-  </FormField>
-);
+  );
+  return (
+    <FormField id={id} label={label} hint={hint} aside={aside} error={error} shouldAnnounceError={shouldAnnounceError} className={className}>
+      {trailing ? (
+        // 버튼을 칸 높이의 가운데에 맞추려고 칸만 감싼다. 위는 칸의 위 여백(mt-2)만큼 띄운다
+        <div className="relative">
+          {input}
+          <div className="absolute top-2 right-1 bottom-0 flex items-center">{trailing}</div>
+        </div>
+      ) : (
+        input
+      )}
+    </FormField>
+  );
+};
 
 type TextAreaFieldProps = FieldFrameProps &
   ControlProps<"textarea"> & {

@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { startTransition, useLayoutEffect, useRef, useState, type ReactElement, type SubmitEvent } from "react";
 import { FormFooter } from "@/components/FormFooter";
-import { TextField } from "@/components/FormField";
 import { PageShell } from "@/components/PageShell";
+import { PasswordField } from "@/components/PasswordField";
 import { SaveButton } from "@/components/SaveButton";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import {
@@ -29,25 +29,25 @@ const SAVED_TITLE = "비밀번호를 바꿨어요";
 const changeOwnPassword = async (passwords: { email: string; currentPassword: string; newPassword: string }): Promise<string | undefined> =>
   changePassword({ auth: (await loadClient()).auth, ...passwords });
 
-interface PasswordFieldProps {
+interface PasswordChangeFieldProps {
   id: string;
   label: string;
+  /** 칸 이름 옆 안내. 적기 시작해도 사라지지 않게 placeholder 대신 쓴다(#600) */
+  hint?: string;
   autoComplete: "current-password" | "new-password";
-  placeholder?: string;
   value: string;
   error: string | undefined;
   isReadOnly: boolean;
   onChange: (value: string) => void;
 }
 
-const PasswordField = ({ id, label, autoComplete, placeholder, value, error, isReadOnly, onChange }: PasswordFieldProps): ReactElement => (
-  <TextField
+const PasswordChangeField = ({ id, label, hint, autoComplete, value, error, isReadOnly, onChange }: PasswordChangeFieldProps): ReactElement => (
+  <PasswordField
     id={id}
     label={label}
+    hint={hint}
     name={id}
-    type="password"
     autoComplete={autoComplete}
-    placeholder={placeholder}
     value={value}
     // disabled는 비밀번호 관리자가 제출된 값을 읽지 못하게 할 수 있어 쓰지 않는다
     readOnly={isReadOnly}
@@ -127,7 +127,7 @@ export const PasswordForm = ({ email }: PasswordFormProps): ReactElement => {
       <form onSubmit={handleSubmit} noValidate className="mt-3 flex flex-col gap-4">
         {/* 비밀번호 관리자가 어느 계정의 비밀번호를 바꾸는지 알아보게 한다. type="hidden"은 알아보지 못하는 경우가 있어 쓰지 않는다 */}
         <input type="text" name="username" autoComplete="username" value={email} readOnly className="hidden" />
-        <PasswordField
+        <PasswordChangeField
           id="current-password"
           label="현재 비밀번호"
           autoComplete="current-password"
@@ -139,11 +139,11 @@ export const PasswordForm = ({ email }: PasswordFormProps): ReactElement => {
             clearMessages("currentPassword");
           }}
         />
-        <PasswordField
+        <PasswordChangeField
           id="new-password"
           label="새 비밀번호"
           autoComplete="new-password"
-          placeholder={`${PASSWORD_MIN_LENGTH}자 이상`}
+          hint={`${PASSWORD_MIN_LENGTH}자 이상`}
           value={newPassword}
           error={errors.newPassword}
           isReadOnly={isPending}
@@ -154,7 +154,7 @@ export const PasswordForm = ({ email }: PasswordFormProps): ReactElement => {
             clearMessages("confirmPassword");
           }}
         />
-        <PasswordField
+        <PasswordChangeField
           id="confirm-password"
           label="새 비밀번호 확인"
           autoComplete="new-password"

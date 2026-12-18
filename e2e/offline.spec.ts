@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page, Route } from "@playwright/test";
 import { E2E_MEMBER, E2E_TODOS, PHOTO_RECORD, TOP_BLANK_SPACE } from "./support/constants";
 import { expect, getDocumentOverflow, getScrollArea, openScreen, test } from "./support/test";
-import { getLogoutDialog, getSaveButton, getTab, pretendOffline, signOutFromSettings } from "./support/actions";
+import { NEW_PASSWORD_LABEL, getLogoutDialog, getSaveButton, getTab, pretendOffline, signOutFromSettings } from "./support/actions";
 import { createTestName } from "./support/names";
 import { createDisposableRecord, deleteTodosByContent } from "./support/seed";
 
@@ -227,10 +227,10 @@ test.describe("인터넷이 끊기면", () => {
 
 test.describe("끊긴 채로 보내는 버튼", () => {
   test("비밀번호 바꾸기는 막아 보내지 않고, 다시 연결되면 누를 수 있다", async ({ page, context }) => {
-    await openScreen(page, "/settings/password", page.getByLabel("현재 비밀번호"));
-    await page.getByLabel("현재 비밀번호").fill("current-password-1");
-    await page.getByLabel("새 비밀번호", { exact: true }).fill("new-password-1234");
-    await page.getByLabel("새 비밀번호 확인").fill("new-password-1234");
+    await openScreen(page, "/settings/password", page.getByLabel("현재 비밀번호", { exact: true }));
+    await page.getByLabel("현재 비밀번호", { exact: true }).fill("current-password-1");
+    await page.getByLabel(NEW_PASSWORD_LABEL, { exact: true }).fill("new-password-1234");
+    await page.getByLabel("새 비밀번호 확인", { exact: true }).fill("new-password-1234");
     let requestCount = 0;
     await page.route("**/auth/v1/**", (route: Route) => {
       requestCount += 1;
@@ -242,7 +242,7 @@ test.describe("끊긴 채로 보내는 버튼", () => {
     // 보내 보면 끊긴 것을 알면서도 "바꾸지 못했어요"라고 하게 된다(#388)
     await expect(button).toHaveAttribute("aria-disabled", "true");
     await expect(button).toHaveAccessibleDescription("연결되면 바꿀 수 있어요");
-    await page.getByLabel("새 비밀번호 확인").press("Enter");
+    await page.getByLabel("새 비밀번호 확인", { exact: true }).press("Enter");
     await button.dispatchEvent("click");
     // 막지 못했으면 이 사이에 보내고 실패를 알린다. 그린 뒤까지 기다려야 "보내지 않았다"를 확인할 수 있다
     await expect(button).toHaveText("비밀번호 바꾸기");
@@ -250,7 +250,7 @@ test.describe("끊긴 채로 보내는 버튼", () => {
 
     expect(requestCount).toBe(0);
     await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
-    await expect(page.getByLabel("현재 비밀번호")).toHaveValue("current-password-1");
+    await expect(page.getByLabel("현재 비밀번호", { exact: true })).toHaveValue("current-password-1");
 
     await context.setOffline(false);
     await expect(button).not.toHaveAttribute("aria-disabled", "true");

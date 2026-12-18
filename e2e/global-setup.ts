@@ -20,7 +20,7 @@ const globalSetup = async (): Promise<() => Promise<void>> => {
     // 화면이 준비되기 전에 누르면 앱의 로그인 대신 브라우저 기본 제출이 일어난다
     await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
     await page.getByLabel("이메일").fill(E2E_MEMBER.email);
-    await page.getByLabel("비밀번호").fill(password);
+    await page.getByLabel("비밀번호", { exact: true }).fill(password);
     await page.getByRole("button", { name: "로그인" }).click();
     await page.waitForURL(`${BASE_URL}/`);
     // 홈이 그리는 사진 주소를 휴대폰이 기억했는지는 저장하는 시각에 따라 달라, 실행마다 테스트의 처음 상태가 달라진다.

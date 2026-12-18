@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, type Request } from "@playwright/test";
 import { toKstDate } from "@/lib/anniversary";
+import { PASSWORD_MIN_LENGTH } from "@/lib/auth/password-change";
 import { CALENDAR_PATH } from "@/lib/calendar/month";
 import { TODOS_PATH } from "@/lib/todos/list";
 import { withJpegExif } from "@/test-utils/exif-image";
@@ -134,9 +135,12 @@ export const getSubmitButton = (page: Page): Locator => page.locator('main butto
  */
 export const submitSignIn = async (page: Page, email: string, password: string): Promise<void> => {
   await page.getByLabel("이메일").fill(email);
-  await page.getByLabel("비밀번호").fill(password);
+  await page.getByLabel("비밀번호", { exact: true }).fill(password);
   await page.getByRole("button", { name: "로그인" }).click();
 };
+
+/** 비밀번호 바꾸기 화면의 새 비밀번호 칸 이름. 최소 글자 수 안내가 이름 옆에 붙는다(#600) */
+export const NEW_PASSWORD_LABEL = `새 비밀번호 (${PASSWORD_MIN_LENGTH}자 이상)`;
 
 /**
  * 로그인 화면을 열어 로그인을 누른다. 화면이 준비되기 전에 누르면 앱의 로그인 대신 브라우저 기본 제출이 일어나 다 불러올 때까지 기다린다.

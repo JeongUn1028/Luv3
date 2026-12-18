@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactElement, type SubmitEvent
 import { TextField } from "@/components/FormField";
 import { ModalActions, ModalMessage } from "@/components/ModalActions";
 import { ModalDialog, type ModalDialogHandle } from "@/components/ModalDialog";
+import { PasswordField } from "@/components/PasswordField";
 import { SIGN_IN_UNAVAILABLE_MESSAGE, validateSignIn, type SignInErrors } from "@/lib/auth/login-messages";
 import { isSessionLostError, SESSION_LOST_EVENT } from "@/lib/auth/session-lost";
 import { signInAgain } from "@/lib/auth/sign-in-again";
@@ -74,10 +75,9 @@ const SessionLostForm = ({ isPending, onPendingChange, onClose }: SessionLostFor
         onChange={() => setErrors((current) => clearError(current, "email"))}
         isInDialog
       />
-      <TextField
+      <PasswordField
         id={passwordId}
         label="비밀번호"
-        type="password"
         autoComplete="current-password"
         required
         name="password"

@@ -3,6 +3,7 @@
 import { useEffect, useState, type SubmitEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { TextField } from "@/components/FormField";
+import { PasswordField } from "@/components/PasswordField";
 import { forgetAllPhotoUrls } from "@/components/RememberedPhoto";
 import { loadClient } from "@/lib/supabase/load-client";
 import { getSafeNextPath } from "@/lib/auth/paths";
@@ -94,10 +95,9 @@ const PasswordLoginForm = ({ nextPath, initialMessage }: PasswordLoginFormProps)
             setErrors((current) => clearError(current, "email"));
           }}
         />
-        <TextField
+        <PasswordField
           id="password"
           label="비밀번호"
-          type="password"
           autoComplete="current-password"
           required
           value={password}
