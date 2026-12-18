@@ -392,6 +392,9 @@ isOneToOne: false
 "swap_couple_photo_path":
 { Args: { "p_path": string }; Returns: string
                            },
+"to_short_region_name":
+{ Args: { "p_place": string }; Returns: string
+                           },
 "unlink_date_record":
 { Args: { "p_date_id": string,"p_event_id": string }; Returns: undefined
                            },

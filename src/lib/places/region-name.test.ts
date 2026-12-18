@@ -57,3 +57,34 @@ describe("formatRegionName", () => {
     expect(formatRegionName("수원시 장안구 정자1동")).toBe("수원시 장안구 정자동");
   });
 });
+
+// 찾기(#601)는 DB 함수 to_short_region_name으로 같은 규칙을 다시 쓴다. pgTAP이 그 함수로 확인하는 사례 표가 화면 규칙과도 맞는지 본다
+describe("DB 함수 to_short_region_name의 사례", () => {
+  it("pgTAP 사례 표의 줄인 이름이 화면의 toShortRegionName 결과와 같다", () => {
+    // Arrange
+    const sql = readFileSync("supabase/tests/database/search_region_name.test.sql", "utf8");
+    const places = Array.from(sql.matchAll(/^\s+\('([^']+)', \d+\)/gm), ([, place = ""]) => place);
+    const expected = Array.from(sql.matchAll(/^\s+\('([^']+)'\)/gm), ([, name = ""]) => name);
+
+    // Act
+    const shortened = places.map(toShortRegionName);
+
+    // Assert
+    expect(places.length).toBeGreaterThan(10);
+    expect(shortened).toEqual(expected);
+  });
+});
+
+describe("동네 이름으로 찾기(#601)", () => {
+  // 찾기는 동네 이름을 붙이지 못한 모음을 빼려고 그 글자를 DB 함수에 직접 적는다. 앱의 글자가 바뀌면 찾기도 함께 바꿔야 한다
+  it("찾기가 빼는 글자는 동네 이름을 붙이지 못한 위치의 글자와 같다", () => {
+    // Arrange
+    const migration = readFileSync("supabase/migrations/20261218000000_search_region_name.sql", "utf8");
+
+    // Act
+    const excluded = migration.match(/nullif\(public\.to_short_region_name\(g\.place\), '([^']+)'\)/)?.[1];
+
+    // Assert
+    expect(excluded).toBe(UNKNOWN_PHOTO_PLACE);
+  });
+});
