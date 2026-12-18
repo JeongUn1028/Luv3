@@ -33,7 +33,7 @@ export const CouplePhotoMenu = ({ modalRef, onChange, onClear }: CouplePhotoMenu
     >
       {isConfirmingClear ? (
         // 누른 "사진 지우기" 버튼이 사라지므로 확인 단계의 첫 버튼으로 초점을 옮긴다
-        <ModalActions cancelLabel="취소" onCancel={handleClose} confirmLabel="지우기" onConfirm={onClear} shouldFocusCancel />
+        <ModalActions cancelLabel="취소" onCancel={handleClose} confirmLabel="지우기" onConfirm={onClear} shouldFocusCancel isDestructive />
       ) : (
         <div className="mt-4 flex flex-col gap-2">
           <button type="button" onClick={onChange} className={`${MENU_BUTTON_CLASS_NAME} text-ink`}>

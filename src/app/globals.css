@@ -21,6 +21,8 @@
   --color-saturday: #6ba8ff;
   --color-holiday-deep: #a3122a;
   --color-saturday-deep: #1d4ed8;
+  /* 되돌릴 수 없는 확인(지우기·버리고 나가기) 버튼의 테두리·글자(#597). 휴일 빨강과 같은 색이다 */
+  --color-danger: #ff6b6b;
   --font-sans: var(--font-gowun-dodum), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
   --font-display: var(--font-jua), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
   --font-logo: var(--font-cormorant), "Times New Roman", serif;

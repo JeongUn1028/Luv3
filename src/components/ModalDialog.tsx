@@ -69,7 +69,7 @@ interface ModalDialogProps {
  * const modalRef = useRef<ModalDialogHandle>(null);
  * <button type="button" onClick={() => modalRef.current?.open()}>지우기</button>
  * <ModalDialog ref={modalRef} title="이 기록을 지울까요?" description="되돌릴 수 없어요.">
- *   <ModalActions cancelLabel="취소" onCancel={() => modalRef.current?.close()} confirmLabel="지우기" onConfirm={handleConfirm} />
+ *   <ModalActions cancelLabel="취소" onCancel={() => modalRef.current?.close()} confirmLabel="지우기" onConfirm={handleConfirm} isDestructive />
  * </ModalDialog>
  */
 export const ModalDialog = ({

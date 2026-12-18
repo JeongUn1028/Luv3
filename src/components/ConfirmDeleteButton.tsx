@@ -106,6 +106,7 @@ export const ConfirmDeleteButton = ({
           confirmLabel={isDeleting ? "지우는 중…" : "지우기"}
           onConfirm={handleConfirm}
           isDisabled={isDeleting}
+          isDestructive
         />
       </ModalDialog>
     </>
