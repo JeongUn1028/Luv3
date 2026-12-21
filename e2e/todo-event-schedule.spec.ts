@@ -10,6 +10,7 @@ import { pickDate } from "./support/date-picker";
 import { createTestName } from "./support/names";
 import { createDisposableEvent, createDisposableTodo, deleteEventById, getTodoEventId, linkTodoEvent, moveEventDate } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
+import { getDoneToggle } from "./support/todos";
 
 // 하고 싶은 것에 일정 잡기(#471): 고치기 화면의 "일정 잡기" → 새 일정 폼 → 저장하면 이어지고 칩이 붙는다
 
@@ -184,7 +185,8 @@ test.describe("하고 싶은 것에 일정 잡기(#471)", () => {
       // Act
       await ask.getByRole("button", { name: "완료" }).tap();
 
-      // Assert
+      // Assert: 완료 구역은 접혀 있어 펼쳐서 본다(#599)
+      await getDoneToggle(page).tap();
       const doneSection = getMain(page).getByRole("region", { name: /^완료/ });
       await expect(doneSection.getByRole("checkbox", { name: `${content} 완료` })).toBeChecked();
       await expect(ask).toHaveCount(0);

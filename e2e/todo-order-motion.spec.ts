@@ -6,6 +6,7 @@ import { readAnimations, recordAnimations } from "./support/motion";
 import { createTestName } from "./support/names";
 import { createDisposableTodo, deleteTodosByContent } from "./support/seed";
 import { expect, getScrollArea, openScreen, test } from "./support/test";
+import { getDoneToggle } from "./support/todos";
 
 // 할 일 순서 바꾸기·새 항목 표시·완료 움직임(#347)
 
@@ -162,7 +163,8 @@ test.describe("완료 움직임", () => {
       await expect(getOpenList(page).getByRole("link", { name: todo.content, exact: true })).toBeVisible();
       await expect(getCheckbox(page, todo.content)).toBeChecked();
       await expect.poll(() => readAnimations(page)).toContain("todo-strike");
-      // 그 뒤 완료 칸으로 옮긴다
+      // 그 뒤 완료 칸으로 옮긴다(접혀 있으므로 펼쳐서 본다, #599)
+      await getDoneToggle(page).tap();
       await expect(getDoneSection(page).getByRole("link", { name: todo.content, exact: true })).toBeVisible();
       await expect(getOpenList(page).getByRole("link", { name: todo.content, exact: true })).toHaveCount(0);
       await expect(getCheckbox(page, todo.content)).toBeChecked();

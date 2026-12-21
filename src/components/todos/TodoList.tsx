@@ -5,9 +5,12 @@ import { useRouter } from "next/navigation";
 import { startTransition, useLayoutEffect, useOptimistic, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { toCheckboxId, TodoItem, TodoMoveButtons, type TodoAskAnswer } from "@/components/todos/TodoItem";
 import { TodoPickItem } from "@/components/todos/TodoPickItem";
-import { TodoReorderToggle, TodoSection } from "@/components/todos/TodoSection";
+import { TodoReorderToggle, TodoSection, toSectionToggleId } from "@/components/todos/TodoSection";
 import { toTodoTabId, TodoTabs } from "@/components/todos/TodoTabs";
+import { TodoUndoNotice } from "@/components/todos/TodoUndoNotice";
+import { DONE_SECTION_ID, useDoneSection } from "@/components/todos/use-done-section";
 import { useJustAddedTodo, useStrikingTodos } from "@/components/todos/use-todo-motion";
+import { useTodoUndo } from "@/components/todos/use-todo-undo";
 import { DELETING_KEYS, omitDeleting, useDeletingKeys } from "@/lib/deleting";
 import { isWritingNow, refreshOutsideForm } from "@/lib/navigation/refresh-outside-form";
 import { FORWARD_TRANSITION } from "@/lib/navigation/transition";
@@ -50,6 +53,7 @@ const saveAction = (action: TodoAction): Promise<string | undefined> =>
  * 머리글의 '일정 잡기'를 누르면 '아직' 구역에서 여러 개를 골라 한 번에 일정을 잡는다(#495). 일정 잡힌 것과 완료한 것은 흐리게 두고 고를 수 없다.
  * 설정에서 '탭으로'를 고른 사람에게는 같은 세 목록을 탭으로 나눠 그린다(#497). 화면을 열거나 편집을 시작하면 '아직' 탭이고,
  * 새로 더한 항목은 그 탭을 열어 보여 주며, 체크한 항목은 보던 탭을 그대로 두고 옮겨 간다(사용자 결정).
+ * 완료하면 하단 탭 위에 잠깐 '되돌리기'를 띄우고, 구역 모양의 완료 구역은 화면을 열 때마다 접어 둔다(#599).
  * 폼에서 저장 중인 항목(#345)은 서버 목록이 따라잡을 때까지 흐리게 먼저 보여 주고, 아직 서버에 없을 수 있어 누를 수 없게 한다.
  *
  * @example <TodoList todos={await getTodos()} />
@@ -81,6 +85,8 @@ export const TodoList = ({ todos, today, view }: TodoListProps): ReactElement =>
   const [activeTab, setActiveTab] = useState<TodoTab>(FIRST_TODO_TAB);
   // 편집(순서 바꾸기·일정 잡기)은 '아직'에서만 한다. 다른 탭을 보다 머리글의 '일정 잡기'를 누르면 '아직' 탭으로 옮긴다
   if (isTabView && mode !== "view" && activeTab !== FIRST_TODO_TAB) setActiveTab(FIRST_TODO_TAB);
+  const { isDoneOpen, toggleDone, openDone, closeDone } = useDoneSection();
+  const { undoable, offerUndo, dismissUndo } = useTodoUndo({ shownTodos, isEditing: mode !== "view" });
   useResetOnHide(() => {
     // 탭 모양은 화면을 다시 열면 늘 '아직' 탭이다
     setActiveTab(FIRST_TODO_TAB);
@@ -92,21 +98,24 @@ export const TodoList = ({ todos, today, view }: TodoListProps): ReactElement =>
     pendingTodoStore.removeSaved();
     resetStrikes();
     clearJustAdded();
+    closeDone();
+    dismissUndo();
   });
   // 줄긋기 중인 항목은 완료로 바꿨어도 하지 않은 목록의 제자리에 둔다. 저장이 실패해 되돌아가면 원래대로 하지 않은 항목이다
   const { open, done } = groupTodos(
     shownTodos.map((todo) => (strikePhases.has(todo.id) && todo.completedAt !== undefined ? { ...todo, completedAt: undefined } : todo)),
   );
   const { scheduled, unscheduled } = splitScheduledTodos(open);
-  // 새로 더했거나 캘린더에서 눌러 온 항목(#471)은 그 항목이 든 탭을 열어 보여 준다. 같은 항목으로 다시 옮기지 않게 연 항목을 기억한다
-  // 표시가 끝나면 잊어, 캘린더에서 같은 항목을 다시 눌러 와도(그사이 탭은 '아직'으로 돌아간다) 그 탭을 다시 연다
-  const [revealedTabTodoId, setRevealedTabTodoId] = useState<string>();
-  if (justAddedId === undefined && revealedTabTodoId !== undefined) setRevealedTabTodoId(undefined);
-  if (isTabView && justAddedId !== undefined && justAddedId !== revealedTabTodoId) {
+  // 새로 더했거나 캘린더에서 눌러 온 항목(#471)은 그 항목이 든 탭을 열거나 접힌 완료 구역을 펼쳐(#599) 보여 준다. 같은 항목으로 다시 열지 않게 연 항목을 기억한다
+  // 표시가 끝나면 잊어, 캘린더에서 같은 항목을 다시 눌러 와도(그사이 탭은 '아직'으로 돌아가고 완료 구역은 접힌다) 다시 연다
+  const [revealedTodoId, setRevealedTodoId] = useState<string>();
+  if (justAddedId === undefined && revealedTodoId !== undefined) setRevealedTodoId(undefined);
+  if (justAddedId !== undefined && justAddedId !== revealedTodoId) {
     const tab = findTodoTab({ scheduled, unscheduled, done }, justAddedId);
     if (tab) {
-      setRevealedTabTodoId(justAddedId);
+      setRevealedTodoId(justAddedId);
       if (mode === "view") setActiveTab(tab);
+      if (tab === "done") openDone();
     }
   }
   // 아직 서버에 없는 새 항목과 줄긋기 중인 항목은 순서를 바꿀 때 이웃으로 치지 않는다. 고치는 중인 항목은 서버에도 있어 이웃으로 친다.
@@ -133,15 +142,26 @@ export const TodoList = ({ todos, today, view }: TodoListProps): ReactElement =>
   // 완료를 바꾸면 항목이 다른 목록으로 옮겨 그려져 체크가 새로 만들어지고 초점이 문서 처음으로 빠진다.
   // 저장이 실패해 되돌아갈 때도 같으므로, 저장이 끝나 목록이 정해질 때까지 초점이 빠질 때마다 그 항목의 체크로 돌려준다
   const focusedToggleIdRef = useRef<string>(undefined);
+  // 체크가 없어 대신 다른 버튼에 초점을 둔 동안 true. 저장하지 못해 항목이 하지 않은 목록으로 돌아오면 체크로 되돌린다
+  const isFocusOnFallbackRef = useRef(false);
   useLayoutEffect(() => {
     const todoId = focusedToggleIdRef.current;
     if (!todoId) return;
+    const checkbox = document.getElementById(toCheckboxId(todoId));
+    // 옮겨 간 항목이 보던 탭에 없거나 접힌 완료 구역에 있으면 그 탭 버튼·구역의 '보기' 버튼으로 돌린다
+    const fallback = document.getElementById(isTabView ? toTodoTabId(activeTab) : toSectionToggleId(DONE_SECTION_ID));
     if (document.activeElement === null || document.activeElement === document.body) {
-      // 탭 모양에서는 옮겨 간 항목이 보던 탭에 없으므로 그 탭 버튼으로 돌린다
-      (document.getElementById(toCheckboxId(todoId)) ?? (isTabView ? document.getElementById(toTodoTabId(activeTab)) : null))?.focus();
+      (checkbox ?? fallback)?.focus();
+      isFocusOnFallbackRef.current = !checkbox;
+    } else if (isFocusOnFallbackRef.current && document.activeElement === fallback && open.some(({ id }) => id === todoId)) {
+      checkbox?.focus();
+      isFocusOnFallbackRef.current = false;
     }
     // 줄긋기 중이면 아직 옮기기 전이라 옮긴 뒤까지 지켜본다
-    if (optimisticTodos === todos && !strikePhases.has(todoId)) focusedToggleIdRef.current = undefined;
+    if (optimisticTodos === todos && !strikePhases.has(todoId)) {
+      focusedToggleIdRef.current = undefined;
+      isFocusOnFallbackRef.current = false;
+    }
   });
 
   const runAction = (action: TodoAction) => {
@@ -152,8 +172,11 @@ export const TodoList = ({ todos, today, view }: TodoListProps): ReactElement =>
         () => saveAction(action),
         (failure) => {
           if (!failure) return;
-          // 완료를 저장하지 못했으면 줄긋기를 멈춘다. 먼저 바꾼 화면은 저절로 되돌아간다
-          if (action.type === "complete") cancelStrike(action.id);
+          // 완료를 저장하지 못했으면 줄긋기를 멈추고 되돌리기 안내를 닫는다. 먼저 바꾼 화면은 저절로 되돌아간다
+          if (action.type === "complete") {
+            cancelStrike(action.id);
+            if (action.completedAt !== undefined) dismissUndo(action.completedAt);
+          }
           setNotice(failure);
           // 옮기지 못했으면 "옮겼어요" 안내가 남지 않게 지운다(실패 문구는 alert로 따로 읽힌다)
           setAnnouncement("");
@@ -196,9 +219,19 @@ export const TodoList = ({ todos, today, view }: TodoListProps): ReactElement =>
   };
 
   const completeTodo = (todo: Todo, isCompleted: boolean) => {
-    if (isCompleted) startStrike(todo.id);
-    else cancelStrike(todo.id);
-    runAction({ type: "complete", id: todo.id, completedAt: isCompleted ? new Date().toISOString() : undefined });
+    const completedAt = isCompleted ? new Date().toISOString() : undefined;
+    if (completedAt !== undefined) {
+      startStrike(todo.id);
+      offerUndo({ todo, completedAt });
+    } else cancelStrike(todo.id);
+    runAction({ type: "complete", id: todo.id, completedAt });
+  };
+
+  const handleUndo = () => {
+    if (!undoable) return;
+    // 누른 버튼이 안내와 함께 사라지므로, 버튼에 초점이 있었으면 돌아온 항목의 체크로 옮긴다
+    focusedToggleIdRef.current = document.activeElement instanceof HTMLButtonElement ? undoable.todo.id : undefined;
+    completeTodo(undoable.todo, false);
   };
 
   const handleToggle = (todo: Todo, isCompleted: boolean) => {
@@ -284,50 +317,60 @@ export const TodoList = ({ todos, today, view }: TodoListProps): ReactElement =>
   }
 
   return (
-    <div className="flex flex-col gap-4 pb-6">
-      {messages}
-      {isReordering && (
-        <p aria-hidden="true" className="-mx-4 bg-accent/8 px-4 py-2 text-[12px] text-accent">
-          순서를 바꾸는 중이에요. 다 하면 &apos;끝&apos;을 눌러 주세요.
-        </p>
-      )}
-      {isPicking && (
-        <p aria-hidden="true" className="-mx-4 bg-accent/8 px-4 py-2 text-[12px] text-accent">
-          함께 일정을 잡을 것을 골라 주세요.
-        </p>
-      )}
+    <div className="flex flex-1 flex-col">
+      {/* 맨 아래까지 내렸을 때 되돌리기 안내가 완료 구역의 '보기'를 덮어 잘못 누르지 않게 그 높이만큼 비운다. 고르는 동안은 안내가 없고 아래 막대가 붙는다 */}
+      <div className={`flex flex-col gap-4 ${isPicking ? "pb-6" : "pb-20"}`}>
+        {messages}
+        {isReordering && (
+          <p aria-hidden="true" className="-mx-4 bg-accent/8 px-4 py-2 text-[12px] text-accent">
+            순서를 바꾸는 중이에요. 다 하면 &apos;끝&apos;을 눌러 주세요.
+          </p>
+        )}
+        {isPicking && (
+          <p aria-hidden="true" className="-mx-4 bg-accent/8 px-4 py-2 text-[12px] text-accent">
+            함께 일정을 잡을 것을 골라 주세요.
+          </p>
+        )}
 
-      {isTabView ? (
-        <TodoTabs
-          activeTab={activeTab}
-          onSelect={handleSelectTab}
-          panels={{
-            scheduled: { label: "일정 잡힌 것", count: scheduled.length, hint: "날짜순", emptyText: "일정을 잡은 것이 없어요", items: scheduledItems },
-            unscheduled: { label: "아직", count: unscheduled.length, action: reorderToggle, emptyText: "아직 남은 것이 없어요", items: unscheduledItems },
-            done: { label: "완료", count: done.length, emptyText: "완료한 것이 없어요", items: doneItems },
-          }}
-        />
-      ) : (
-        <>
-          {scheduled.length > 0 && (
-            <TodoSection titleId="todos-scheduled" title={`일정 잡힌 것 ${scheduled.length} · 날짜순`} listLabel="일정 잡힌 것" isInert={mode !== "view"}>
-              {scheduledItems}
-            </TodoSection>
-          )}
-          {(unscheduled.length > 0 || isReordering) && (
-            <TodoSection titleId="todos-unscheduled" title={`아직 ${unscheduled.length}`} listLabel="아직" action={reorderToggle}>
-              {unscheduledItems}
-            </TodoSection>
-          )}
-          {done.length > 0 && (
-            <TodoSection titleId="todos-done" title={`완료 ${done.length}`} listLabel="완료" isInert={mode !== "view"}>
-              {doneItems}
-            </TodoSection>
-          )}
-        </>
-      )}
+        {isTabView ? (
+          <TodoTabs
+            activeTab={activeTab}
+            onSelect={handleSelectTab}
+            panels={{
+              scheduled: { label: "일정 잡힌 것", count: scheduled.length, hint: "날짜순", emptyText: "일정을 잡은 것이 없어요", items: scheduledItems },
+              unscheduled: { label: "아직", count: unscheduled.length, action: reorderToggle, emptyText: "아직 남은 것이 없어요", items: unscheduledItems },
+              done: { label: "완료", count: done.length, emptyText: "완료한 것이 없어요", items: doneItems },
+            }}
+          />
+        ) : (
+          <>
+            {scheduled.length > 0 && (
+              <TodoSection titleId="todos-scheduled" title={`일정 잡힌 것 ${scheduled.length} · 날짜순`} listLabel="일정 잡힌 것" isInert={mode !== "view"}>
+                {scheduledItems}
+              </TodoSection>
+            )}
+            {(unscheduled.length > 0 || isReordering) && (
+              <TodoSection titleId="todos-unscheduled" title={`아직 ${unscheduled.length}`} listLabel="아직" action={reorderToggle}>
+                {unscheduledItems}
+              </TodoSection>
+            )}
+            {done.length > 0 && (
+              <TodoSection
+                titleId={DONE_SECTION_ID}
+                title={`완료 ${done.length}`}
+                listLabel="완료"
+                disclosure={{ isOpen: isDoneOpen, onToggle: toggleDone }}
+                isInert={mode !== "view"}
+              >
+                {doneItems}
+              </TodoSection>
+            )}
+          </>
+        )}
 
-      {isPicking && <TodoPickBar todoIds={picked.map(({ id }) => id)} />}
+        {isPicking && <TodoPickBar todoIds={picked.map(({ id }) => id)} />}
+      </div>
+      <TodoUndoNotice undoable={undoable} onUndo={handleUndo} onClose={() => dismissUndo()} />
     </div>
   );
 };

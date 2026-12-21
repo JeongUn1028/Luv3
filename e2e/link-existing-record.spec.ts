@@ -5,6 +5,7 @@ import { getCalendarEventRow, isScreenRequest } from "./support/actions";
 import { MODAL_OPEN_GUARD_WAIT_MS } from "./support/constants";
 import { createDisposableEvent, createDisposableRecord, createDisposableTodo, linkTodoEvent } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
+import { getDoneToggle } from "./support/todos";
 import { createTestName } from "./support/names";
 
 // 다른 테스트가 쓰지 않는 지난 달. 기기마다 달을 나눠 두 기기가 함께 돌아도 서로의 기록이 후보로 섞이지 않는다
@@ -152,6 +153,8 @@ test.describe("이미 쓴 기록을 일정에 잇기", () => {
       await expect(getLeaveLink(page, title)).toHaveCount(0);
       await page.getByRole("link", { name: "하고 싶은 것", exact: true }).locator("visible=true").tap();
       await page.waitForURL(`**${TODOS_PATH}`);
+      // 완료 구역은 접혀 있어 펼쳐서 본다(#599)
+      await getDoneToggle(page).tap();
       await expect(getMain().getByRole("link", { name: `${title} 기록 보기` })).toBeVisible();
       await expect(ask).toHaveCount(0);
     } finally {
