@@ -5,6 +5,7 @@ import { TODOS_PATH } from "@/lib/todos/list";
 import { PHOTO_FIXTURE_PATH } from "./support/constants";
 import { createDisposableTodo } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
+import { getDoneToggle } from "./support/todos";
 import { getTab, isScreenRequest } from "./support/actions";
 import { createTestName } from "./support/names";
 
@@ -138,6 +139,7 @@ test.describe("다른 화면의 저장이 끝나 새로 받을 때", () => {
       await page.unrouteAll({ behavior: "wait" });
       await page.goBack();
       await page.waitForURL(`**${TODOS_PATH}`);
+      await getDoneToggle(page).tap();
       await expect(page.getByRole("checkbox", { name: `${content} 완료` }).locator("visible=true")).toBeChecked();
     } finally {
       await deleteTodo();

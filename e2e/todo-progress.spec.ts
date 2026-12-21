@@ -4,6 +4,7 @@ import { TODOS_PATH } from "@/lib/todos/list";
 import { createTestName } from "./support/names";
 import { createDisposableTodo } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
+import { getDoneToggle } from "./support/todos";
 
 // 하고 싶은 것의 완료·되돌리기·순서 바꾸기가 저장돼 새로 고침 뒤에도 남는지(#258)
 
@@ -54,11 +55,13 @@ test.describe("하고 싶은 것 진행", () => {
       await openScreen(page, TODOS_PATH, page.getByRole("link", { name: second.content, exact: true }));
 
       // Act
-      await waitForSave(page, "PATCH", () => page.getByRole("checkbox", { name: `${first.content} 완료` }).locator("visible=true").check());
+      await waitForSave(page, "PATCH", () => page.getByRole("checkbox", { name: `${first.content} 완료` }).locator("visible=true").tap());
 
-      // Assert
+      // Assert: 완료 구역은 화면을 열 때마다 접혀 있어 펼쳐서 본다(#599)
+      await getDoneToggle(page).tap();
       await expect(getDoneSection(page).getByRole("link", { name: first.content, exact: true })).toBeVisible();
       await reloadTodos(page, second.content);
+      await getDoneToggle(page).tap();
       await expect(getDoneSection(page).getByRole("link", { name: first.content, exact: true })).toBeVisible();
       await expect(getOpenList(page).getByRole("link", { name: first.content, exact: true })).toHaveCount(0);
       await expect(page.getByRole("checkbox", { name: `${first.content} 완료` }).locator("visible=true")).toBeChecked();

@@ -290,7 +290,7 @@ input[type="time"] {
 /*
   누름 반응과 창·알림 움직임(#175). 값은 이슈에 적힌 시안 값이다.
   이 블록 밖에는 움직임을 두지 않아 기기의 "동작 줄이기"가 켜져 있으면 아무것도 움직이지 않는다.
-  창·알림 시간을 바꾸면 ModalDialog·SaveNotices의 *_MS도 함께 바꾼다.
+  창·알림 시간을 바꾸면 ModalDialog·SaveNotices·TodoUndoNotice의 *_MS도 함께 바꾼다.
 */
 @media (prefers-reduced-motion: no-preference) {
   .press-wide,
@@ -471,6 +471,28 @@ input[type="time"] {
 
   .save-notice-slot {
     transition: grid-template-rows 170ms ease-out;
+  }
+
+  .todo-undo-notice {
+    animation: todo-undo-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .todo-undo-leaving {
+    animation: todo-undo-out 170ms ease-in forwards;
+  }
+
+  @keyframes todo-undo-in {
+    from {
+      opacity: 0;
+      translate: 0 20px;
+    }
+  }
+
+  @keyframes todo-undo-out {
+    to {
+      opacity: 0;
+      translate: 0 12px;
+    }
   }
 
   @keyframes save-notice-in {

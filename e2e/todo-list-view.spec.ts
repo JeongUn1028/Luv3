@@ -11,6 +11,7 @@ import {
   createDisposableTodo,
   deleteTodosByContent,
   getTodoListView,
+  isTodoCompleted,
   linkTodoEvent,
   setTodoListView,
 } from "./support/seed";
@@ -109,6 +110,31 @@ test.describe("하고 싶은 것 목록 보기", () => {
     } finally {
       await Promise.all(deleteTodos.map((remove) => remove()));
       await deleteEvent();
+    }
+  });
+
+  test("탭 모양에서도 체크한 뒤 되돌리기를 누르면 보던 탭에 그 항목이 돌아온다", async ({ page }, testInfo) => {
+    // Arrange
+    const todo = { id: randomUUID(), content: createTestName("E2E 탭 되돌리기", testInfo), sortOrder: pickAdjacentSortOrders(1)[0] };
+    const deleteTodo = await createDisposableTodo(todo);
+    await signInAsNewMember(page);
+    await setTodoListView(memberId, "tabs");
+
+    try {
+      const row = getList(page, "아직").getByRole("link", { name: todo.content, exact: true });
+      await openScreen(page, TODOS_PATH, row);
+
+      // Act
+      await page.getByRole("checkbox", { name: `${todo.content} 완료` }).locator("visible=true").tap();
+      await expect(row).toHaveCount(0);
+      await getMain(page).getByRole("status").getByRole("button", { name: "되돌리기", exact: true }).tap();
+
+      // Assert
+      await expect(row).toBeVisible();
+      await expect(getTodoTab(page, "아직")).toHaveAttribute("aria-selected", "true");
+      await expect.poll(() => isTodoCompleted(todo.id)).toBe(false);
+    } finally {
+      await deleteTodo();
     }
   });
 

@@ -3,6 +3,7 @@ import type { Locator, Page, Route } from "@playwright/test";
 import { MAX_TAGS } from "@/lib/dates/tags";
 import { createDisposableRecord, createDisposableTodo, setRecordTags } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
+import { getDoneToggle } from "./support/todos";
 import { getGroupPhoto, pickPhoto, pretendOffline } from "./support/actions";
 import { createTestName } from "./support/names";
 
@@ -163,7 +164,7 @@ test("태그가 가득 차 전에 쓴 태그를 붙이지 못하면 초점이 �
 });
 
 test.describe("하고 싶은 것 목록", () => {
-  test("완료를 체크하거나 풀어 목록이 바뀌어도 그 항목의 체크에 초점이 남는다", async ({ page }, testInfo) => {
+  test("완료를 체크하면 접힌 완료 구역의 보기로, 펼친 채 풀면 그 항목의 체크로 초점이 간다", async ({ page }, testInfo) => {
     // Arrange
     const id = randomUUID();
     const content = createTestName("초점 완료", testInfo);
@@ -172,15 +173,16 @@ test.describe("하고 싶은 것 목록", () => {
       await openScreen(page, "/todos", page.getByRole("link", { name: content }));
       const checkbox = page.getByRole("checkbox", { name: `${content} 완료` });
 
-      // Act: 완료한 항목은 아래의 완료 목록으로 옮겨 그린다
+      // Act: 완료한 항목은 아래의 접힌 완료 구역으로 옮겨 가 체크가 사라진다(#599)
       await pressWithKeyboard(checkbox, "Space");
 
       // Assert
-      await expect(page.getByRole("region", { name: /완료/ }).getByRole("checkbox", { name: `${content} 완료` })).toBeChecked();
-      await expect(checkbox).toBeFocused();
+      await expect(getDoneToggle(page)).toBeFocused();
 
       // Act
-      await page.keyboard.press("Space");
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("region", { name: /완료/ }).getByRole("checkbox", { name: `${content} 완료` })).toBeChecked();
+      await pressWithKeyboard(checkbox, "Space");
 
       // Assert
       await expect(page.getByRole("list", { name: "아직", exact: true }).getByRole("checkbox", { name: `${content} 완료` })).not.toBeChecked();

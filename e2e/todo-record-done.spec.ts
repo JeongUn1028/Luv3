@@ -5,6 +5,7 @@ import { MODAL_OPEN_GUARD_WAIT_MS } from "./support/constants";
 import { createTestName } from "./support/names";
 import { createDisposableEvent, createDisposableRecord, createDisposableTodo, isTodoCompleted, linkTodoEvent, uncompleteTodo } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
+import { getDoneToggle } from "./support/todos";
 
 // 기록 남기면 하고 싶은 것 완료(#473): 하고 싶은 것에 이어진 일정과 기록이 이어지면 저절로 완료하고, 완료 줄에 "기록 보기"를 둔다
 
@@ -42,7 +43,8 @@ test.describe("기록 남기면 하고 싶은 것 완료(#473)", () => {
 
       // Act: 하고 싶은 것 목록의 완료 줄에서 기록 보기
       const recordLink = getMain(page).getByRole("link", { name: `${content} 기록 보기` });
-      await openScreen(page, TODOS_PATH, recordLink);
+      await openScreen(page, TODOS_PATH, getDoneToggle(page));
+      await getDoneToggle(page).tap();
       await expect(getMain(page).getByRole("checkbox", { name: `${content} 완료` })).toBeChecked();
       await recordLink.tap();
 
@@ -93,9 +95,11 @@ test.describe("기록 남기면 하고 싶은 것 완료(#473)", () => {
     const deleteTodo = await createDisposableTodo({ id: todoId, content, completedAt: new Date().toISOString() });
     try {
       // Act
-      await openScreen(page, TODOS_PATH, getMain(page).getByRole("checkbox", { name: `${content} 완료` }));
+      await openScreen(page, TODOS_PATH, getDoneToggle(page));
+      await getDoneToggle(page).tap();
 
       // Assert
+      await expect(getMain(page).getByRole("checkbox", { name: `${content} 완료` })).toBeVisible();
       await expect(getMain(page).getByRole("link", { name: `${content} 기록 보기` })).toHaveCount(0);
     } finally {
       await deleteTodo();
