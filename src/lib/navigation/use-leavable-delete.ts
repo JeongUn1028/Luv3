@@ -5,6 +5,7 @@ import { isBackOnScreen, isOnReturnedScreen, reviseDeleteNoticeOnReturn, shouldR
 import { refreshOutsideForm } from "./refresh-outside-form";
 import { saveNoticeStore } from "./save-notices";
 import { BACK_TRANSITION } from "./transition";
+import { watchLeaving } from "./watch-leaving";
 
 interface UseLeavableDeleteParams {
   /** 무엇을 지우는지 구분하는 알림 key. 지우는 대상마다 정해진 값을 쓴다. 예: `delete:record:${recordId}` */
@@ -55,6 +56,8 @@ interface LeavableDelete {
 export const useLeavableDelete = ({ noticeKey, subject }: UseLeavableDeleteParams): LeavableDelete => {
   const router = useRouter();
   const isVisibleRef = useRef(false);
+  // 지우기를 시작한 뒤 다른 화면으로 옮기기 시작했는지. 화면이 바뀌기 전에 끝나도 떠난 것으로 본다(#630)
+  const isLeavingRef = useRef<() => boolean>(() => false);
   const startHrefRef = useRef("");
   const hasReturnedRef = useRef(false);
   const returnToRef = useRef<string>(undefined);
@@ -75,7 +78,8 @@ export const useLeavableDelete = ({ noticeKey, subject }: UseLeavableDeleteParam
   }, [noticeKey]);
 
   /** 지금 이 화면에 있는지. 바로 돌아갔으면 돌아갔다가 다시 이 화면으로 왔을 때만 그렇다 */
-  const isHere = (): boolean => isBackOnScreen({ isVisible: isVisibleRef.current, hasReturned: hasReturnedRef.current, wasHidden: wasHiddenRef.current });
+  const isHere = (): boolean =>
+    isBackOnScreen({ isVisible: isVisibleRef.current, isLeaving: isLeavingRef.current(), hasReturned: hasReturnedRef.current, wasHidden: wasHiddenRef.current });
 
   return {
     beginDelete: ({ returnTo, canGoBackTo } = {}) => {
@@ -84,6 +88,7 @@ export const useLeavableDelete = ({ noticeKey, subject }: UseLeavableDeleteParam
       startHrefRef.current = `${window.location.pathname}${window.location.search}`;
       returnToRef.current = returnTo;
       wasHiddenRef.current = false;
+      isLeavingRef.current = watchLeaving();
       releaseDocumentRef.current?.();
       releaseDocumentRef.current = holdDocument();
       // 인터넷이 끊겼으면 지우기는 실패하고, 돌아간 뒤에는 다시 지울 수 없다. 화면에 남아 그 자리에서 알린다

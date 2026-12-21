@@ -8,6 +8,7 @@ import { refreshSignedInScreen } from "./refresh-signed-in";
 import { saveNoticeStore } from "./save-notices";
 import { markAllScreensLoaded, markAllScreensStale } from "./screen-freshness";
 import { BACK_TRANSITION } from "./transition";
+import { watchLeaving } from "./watch-leaving";
 
 /**
  * 저장에 실패한 내용. 폼을 다시 열 때 그대로 채운다.
@@ -76,6 +77,8 @@ export const useLeavableSave = <Draft>({ formKey, subject, failedSaves }: UseLea
   const router = useRouter();
   const [failedSave] = useState(() => failedSaves.get(formKey));
   const isVisibleRef = useRef(false);
+  // 저장을 시작한 뒤 다른 화면으로 옮기기 시작했는지. 화면이 바뀌기 전에 저장이 끝나도 떠난 것으로 본다(#630)
+  const isLeavingRef = useRef<() => boolean>(() => false);
   const formHrefRef = useRef("");
   // 바로 돌아간 저장인지. 돌아가는 이동이 끝나기 전에 저장이 끝나도 폼을 보는 것으로 여겨 다시 옮기지 않게 한다
   const hasReturnedRef = useRef(false);
@@ -93,11 +96,15 @@ export const useLeavableSave = <Draft>({ formKey, subject, failedSaves }: UseLea
     };
   }, [failedSaves, formKey]);
 
+  /** 이 폼을 그대로 보고 있는지. 떠났거나 떠나는 중이면 결과를 알림으로 알린다 */
+  const isWatching = (): boolean => isWatchingForm({ isVisible: isVisibleRef.current, isLeaving: isLeavingRef.current(), hasReturned: hasReturnedRef.current });
+
   return {
     failedSave,
     beginSave: ({ returnTo, canGoBackTo } = {}) => {
       formHrefRef.current = `${window.location.pathname}${window.location.search}`;
       returnToRef.current = returnTo;
+      isLeavingRef.current = watchLeaving();
       releaseDocumentRef.current?.();
       releaseDocumentRef.current = holdDocument();
       // 인터넷이 끊겼으면 저장은 실패하고, 돌아간 뒤에는 폼을 다시 열 수 없다. 폼에 남아 그 자리에서 알린다
@@ -109,9 +116,9 @@ export const useLeavableSave = <Draft>({ formKey, subject, failedSaves }: UseLea
     finishSaved: ({ href, reset }) => {
       releaseDocumentRef.current?.();
       const hasReturned = hasReturnedRef.current;
-      const isVisible = isWatchingForm({ isVisible: isVisibleRef.current, hasReturned });
+      const isStaying = isWatching();
       startTransition(() => {
-        if (isVisible) {
+        if (isStaying) {
           router.replace(href, { transitionTypes: BACK_TRANSITION });
           router.refresh();
           markAllScreensLoaded();
@@ -123,7 +130,7 @@ export const useLeavableSave = <Draft>({ formKey, subject, failedSaves }: UseLea
       });
       // 정해진 주소로 옮기는 이동이 끝나기 전에 저장이 끝나면 아직 폼 주소다. 곧 돌아갈 화면이 보여 주므로 알리지 않는다
       const isOnReturned = isOnReturnedScreen({ hasReturned, current: new URL(window.location.href), returnTo: returnToRef.current, startHref: formHrefRef.current });
-      if (!isVisible && !isOnReturned) saveNoticeStore.add(toSavedNotice({ formKey, subject, href }));
+      if (!isStaying && !isOnReturned) saveNoticeStore.add(toSavedNotice({ formKey, subject, href }));
     },
     finishFailed: ({ draft, message, ...failure }) => {
       releaseDocumentRef.current?.();
@@ -134,7 +141,7 @@ export const useLeavableSave = <Draft>({ formKey, subject, failedSaves }: UseLea
         markAllScreensStale();
         if (hasReturnedRef.current) void refreshSignedInScreen(() => startTransition(() => router.refresh()));
       }
-      if (isWatchingForm({ isVisible: isVisibleRef.current, hasReturned: hasReturnedRef.current })) return;
+      if (isWatching()) return;
       if (!isGone) failedSaves.set(formKey, { draft, message });
       saveNoticeStore.add(toSaveFailedNotice({ formKey, subject, message, isGone, formHref: formHrefRef.current }));
     },

@@ -14,7 +14,7 @@ import {
   returnToFailedTodoForm,
 } from "./support/actions";
 import { createTestName } from "./support/names";
-import { readViewTransitionClasses, recordViewTransitionClasses } from "./support/motion";
+import { holdNextBackTransition, readViewTransitionClasses, recordViewTransitionClasses } from "./support/motion";
 
 const [, , TODO] = E2E_TODOS;
 
@@ -46,39 +46,6 @@ const signInAgain = async (page: Page, password: string, email: string = E2E_MEM
   await dialog.getByLabel("이메일").fill(email);
   await dialog.getByLabel("비밀번호", { exact: true }).fill(password);
   await dialog.getByRole("button", { name: "로그인" }).click();
-};
-
-/**
- * 다음 뒤로 돌아가는 화면 전환(`nav-back`)을 화면을 바꾸기 직전(`startViewTransition`에 넘긴 update 앞)에서 붙든다. 돌려준 함수로 놓는다.
- * 느린 기기에서 한두 프레임 동안 생기는 틈을 테스트가 일부러 길게 만든다(#591). 다른 전환은 붙들지 않고 그대로 보낸다
- */
-const holdNextViewTransition = async (page: Page): Promise<{ waitUntilHeld: () => Promise<void>; release: () => Promise<void> }> => {
-  await page.evaluate(() => {
-    const state = window as unknown as { isViewTransitionHeld?: boolean; releaseViewTransition?: () => void };
-    const startViewTransition = document.startViewTransition.bind(document);
-    const holdingStart: Document["startViewTransition"] = (callbackOptions) => {
-      const isBack = typeof callbackOptions === "object" && (callbackOptions.types ?? []).includes("nav-back");
-      if (!isBack) return startViewTransition(callbackOptions);
-      document.startViewTransition = startViewTransition;
-      const update = callbackOptions.update;
-      const held = new Promise<void>((resolve) => {
-        state.releaseViewTransition = resolve;
-      });
-      return startViewTransition({
-        ...callbackOptions,
-        update: async () => {
-          state.isViewTransitionHeld = true;
-          await held;
-          await update?.();
-        },
-      });
-    };
-    document.startViewTransition = holdingStart;
-  });
-  return {
-    waitUntilHeld: () => expect.poll(() => page.evaluate(() => (window as unknown as { isViewTransitionHeld?: boolean }).isViewTransitionHeld)).toBe(true),
-    release: () => page.evaluate(() => (window as unknown as { releaseViewTransition?: () => void }).releaseViewTransition?.()),
-  };
 };
 
 /**
@@ -126,7 +93,7 @@ test.describe("쓰는 중에 로그인이 풀리면", () => {
     await page.locator("main").getByRole("textbox").locator("visible=true").fill("E2E 저장하지 않는 전환 중 입력");
     await dropSession(page);
     const goBack = await holdNextHistoryGo(page);
-    const transition = await holdNextViewTransition(page);
+    const transition = await holdNextBackTransition(page);
     await getSaveButton(page).click();
     const dialog = getDialog(page);
     await expect(dialog.getByLabel("이메일")).toBeVisible();

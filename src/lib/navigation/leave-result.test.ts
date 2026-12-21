@@ -15,30 +15,36 @@ const at = (path: string) => new URL(path, "http://localhost");
 
 describe("isWatchingForm", () => {
   it.each([
-    { isVisible: true, hasReturned: false, expected: true },
+    { isVisible: true, isLeaving: false, hasReturned: false, expected: true },
     // 바로 돌아가는 이동이 끝나기 전에는 폼이 아직 보이지만 떠난 것으로 본다
-    { isVisible: true, hasReturned: true, expected: false },
-    { isVisible: false, hasReturned: false, expected: false },
-  ])("보임 $isVisible, 바로 돌아감 $hasReturned이면 폼을 보고 있는지는 $expected다", ({ isVisible, hasReturned, expected }) => {
-    expect(isWatchingForm({ isVisible, hasReturned })).toBe(expected);
+    { isVisible: true, isLeaving: false, hasReturned: true, expected: false },
+    // 사용자가 뒤로 가기 등으로 옮기기 시작했으면 화면이 바뀌기 전이라도 떠난 것으로 본다(#630)
+    { isVisible: true, isLeaving: true, hasReturned: false, expected: false },
+    { isVisible: false, isLeaving: false, hasReturned: false, expected: false },
+  ])("보임 $isVisible, 옮기는 중 $isLeaving, 바로 돌아감 $hasReturned → 폼을 보고 있음 $expected", ({ expected, ...state }) => {
+    expect(isWatchingForm(state)).toBe(expected);
   });
 });
 
 describe("isBackOnScreen", () => {
   it("바로 돌아가지 않았으면 보이는 동안 화면에 있다", () => {
-    expect(isBackOnScreen({ isVisible: true, hasReturned: false, wasHidden: false })).toBe(true);
+    expect(isBackOnScreen({ isVisible: true, isLeaving: false, hasReturned: false, wasHidden: false })).toBe(true);
   });
 
   it("바로 돌아간 뒤 아직 숨겨지지 않았으면(이동 중) 화면에 없다", () => {
-    expect(isBackOnScreen({ isVisible: true, hasReturned: true, wasHidden: false })).toBe(false);
+    expect(isBackOnScreen({ isVisible: true, isLeaving: false, hasReturned: true, wasHidden: false })).toBe(false);
   });
 
   it("바로 돌아갔다가 다시 이 화면으로 오면 화면에 있다", () => {
-    expect(isBackOnScreen({ isVisible: true, hasReturned: true, wasHidden: true })).toBe(true);
+    expect(isBackOnScreen({ isVisible: true, isLeaving: false, hasReturned: true, wasHidden: true })).toBe(true);
+  });
+
+  it("다른 화면으로 옮기기 시작했으면 화면이 바뀌기 전이라도 화면에 없다(#630)", () => {
+    expect(isBackOnScreen({ isVisible: true, isLeaving: true, hasReturned: false, wasHidden: false })).toBe(false);
   });
 
   it("숨겨져 있으면 화면에 없다", () => {
-    expect(isBackOnScreen({ isVisible: false, hasReturned: false, wasHidden: true })).toBe(false);
+    expect(isBackOnScreen({ isVisible: false, isLeaving: false, hasReturned: false, wasHidden: true })).toBe(false);
   });
 });
 
