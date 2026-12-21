@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { SETTINGS_PASSWORD_PATH } from "@/lib/auth/paths";
+import { finishRequestDuringBack } from "./support/motion";
 import { createDisposableMember } from "./support/seed";
 import { expect, openScreen, test } from "./support/test";
 import { NEW_PASSWORD_LABEL, signIn, signInToHome, signOutFromSettings } from "./support/actions";
@@ -86,6 +87,25 @@ test.describe("비밀번호 바꾸기", () => {
     await fillPasswords(page, { current: password, next: NEW_PASSWORD });
     await getSubmitButton(page).click();
     await page.waitForURL("**/settings");
+  });
+
+  // 놓치면 바뀐 줄 알고 새 비밀번호로 로그인하다 막힌다(#630)
+  test("뒤로 가는 화면이 바뀌기 전에 바꾸기가 실패해도 알린다", async ({ page }) => {
+    // Arrange
+    await signInToHome(page, email, password);
+    await openScreen(page, "/settings", page.getByRole("link", { name: "비밀번호 바꾸기" }));
+    await page.getByRole("link", { name: "비밀번호 바꾸기" }).click();
+    await page.getByLabel("현재 비밀번호", { exact: true }).waitFor();
+    const goBack = await finishRequestDuringBack(page, { url: "**/auth/v1/token*", method: "POST" });
+
+    // Act
+    await fillPasswords(page, { current: "wrong-current-password", next: NEW_PASSWORD });
+    await getSubmitButton(page).click();
+    await goBack();
+
+    // Assert
+    await expect(page.getByRole("alert").filter({ hasText: "비밀번호를 바꾸지 못했어요" })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/settings");
   });
 
   test("12자보다 짧거나 확인 칸이 다르면 서버에 보내지 않고 안내한다", async ({ page }) => {

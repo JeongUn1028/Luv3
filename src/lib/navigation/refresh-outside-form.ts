@@ -15,6 +15,13 @@ export const markNavigationStart = (url: string, baseUrl: string): void => {
 };
 
 /**
+ * 마지막으로 시작한 이동이 이 경로가 아닌 곳으로 가는지. 이동한 적이 없으면 false다.
+ *
+ * @example if (isNavigatingElsewhere("/todos/new")) return;
+ */
+export const isNavigatingElsewhere = (pathname: string): boolean => navigatingPathname !== undefined && navigatingPathname !== pathname;
+
+/**
  * 지금 폼을 쓰거나 폼으로 옮기는 중인지. 주소창이 바뀌기 전이라도 가는 곳이 폼이면 true.
  *
  * @example if (isWritingNow()) return;

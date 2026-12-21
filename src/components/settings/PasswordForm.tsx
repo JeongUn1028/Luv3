@@ -20,6 +20,7 @@ import { showInvalidFields } from "@/lib/focus-invalid-field";
 import { clearError } from "@/lib/form";
 import { saveNoticeStore } from "@/lib/navigation/save-notices";
 import { BACK_TRANSITION } from "@/lib/navigation/transition";
+import { watchLeaving } from "@/lib/navigation/watch-leaving";
 import { loadClient } from "@/lib/supabase/load-client";
 
 const NOTICE_FORM_KEY = "password";
@@ -105,16 +106,19 @@ export const PasswordForm = ({ email }: PasswordFormProps): ReactElement => {
 
     setIsPending(true);
     setMessage(undefined);
+    // 떠나기 시작했으면 화면이 바뀌기 전에 끝나도 떠난 것으로 본다(#630)
+    const isLeaving = watchLeaving();
     const failure = await changeOwnPassword({ email, currentPassword, newPassword }).catch(() => PASSWORD_CHANGE_UNAVAILABLE_MESSAGE);
     setIsPending(false);
+    const isStaying = isVisibleRef.current && !isLeaving();
 
     if (!failure) {
       saveNoticeStore.add({ formKey: NOTICE_FORM_KEY, isFailure: false, title: SAVED_TITLE });
-      if (isVisibleRef.current) startTransition(() => router.replace(SETTINGS_PATH, { transitionTypes: BACK_TRANSITION }));
+      if (isStaying) startTransition(() => router.replace(SETTINGS_PATH, { transitionTypes: BACK_TRANSITION }));
       return;
     }
     // 떠난 뒤에 실패하면 바뀐 줄 알고 새 비밀번호로 로그인하다 막히므로 놓치지 않게 알린다
-    if (!isVisibleRef.current) {
+    if (!isStaying) {
       saveNoticeStore.add({ formKey: NOTICE_FORM_KEY, isFailure: true, title: "비밀번호를 바꾸지 못했어요", description: failure, href: SETTINGS_PASSWORD_PATH });
       return;
     }

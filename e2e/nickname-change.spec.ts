@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { SETTINGS_NICKNAME_PATH, SETTINGS_PATH } from "@/lib/auth/paths";
 import { CALENDAR_PATH } from "@/lib/calendar/month";
 import { createDisposableMember, createMemberContent } from "./support/seed";
 import { expect, getScrollAreaOverflow, openScreen, test } from "./support/test";
 import { getCalendarEventRow, getSaveButton, getTab, signInToHome } from "./support/actions";
+import { finishRequestDuringBack } from "./support/motion";
 import { createTestName } from "./support/names";
 
 const MEMBERS_URL = "**/rest/v1/members*";
@@ -217,6 +218,31 @@ test.describe("닉네임 바꾸기", () => {
     expect(new URL(page.url()).pathname).toBe(SETTINGS_PATH);
     await expect(getNicknameRow(page)).toContainText("새이름");
   });
+
+  // 뒤로 가면 주소가 먼저 바뀌고 화면은 조금 뒤에 바뀐다. 그 사이 저장이 끝나면 폼을 보고 있는 것으로 여겨 알리지 않았다(#630)
+  for (const { result, finish, role, title } of [
+    { result: "끝나도", finish: undefined, role: "status", title: "닉네임을 저장했어요" },
+    { result: "실패해도", finish: (route: Route) => route.fulfill({ status: 500, json: { message: "E2E 저장 실패" } }), role: "alert", title: "닉네임을 저장하지 못했어요" },
+  ] as const) {
+    test(`뒤로 가는 화면이 바뀌기 전에 저장이 ${result} 결과를 알린다`, async ({ page }) => {
+      // Arrange
+      await useMember();
+      await signInToHome(page, email, password);
+      await openScreen(page, SETTINGS_PATH, getNicknameRow(page));
+      await getNicknameRow(page).click();
+      await getNicknameInput(page).waitFor();
+      const goBack = await finishRequestDuringBack(page, { url: MEMBERS_URL, method: "PATCH", finish });
+
+      // Act
+      await getNicknameInput(page).fill("새이름");
+      await getSaveButton(page).click();
+      await goBack();
+
+      // Assert
+      await expect(page.getByRole(role).filter({ hasText: title })).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe(SETTINGS_PATH);
+    });
+  }
 
   test("6자를 넘는 예전 닉네임도 설정과 폼이 깨지지 않고, 줄여서 저장할 수 있다", async ({ page }, testInfo) => {
     // Arrange

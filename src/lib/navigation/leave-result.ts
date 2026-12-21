@@ -8,6 +8,8 @@ type NewNotice = Omit<SaveNotice, "id">;
 interface ScreenState {
   /** 이 폼·화면이 지금 보이는지(숨겨지면 layout effect 정리로 false가 된다) */
   isVisible: boolean;
+  /** 다른 화면으로 옮기기 시작했는지(`watchLeaving`). 화면이 바뀌기 전이라 아직 보여도 떠난 것으로 본다 */
+  isLeaving: boolean;
   /** 결과를 기다리지 않고 바로 돌아갔는지 */
   hasReturned: boolean;
 }
@@ -15,17 +17,17 @@ interface ScreenState {
 /**
  * 저장하는 폼을 그대로 보고 있는지. 바로 돌아갔으면 이동이 끝나기 전이라 아직 보여도 떠난 것으로 본다.
  *
- * @example if (isWatchingForm({ isVisible: isVisibleRef.current, hasReturned: hasReturnedRef.current })) return;
+ * @example if (isWatchingForm({ isVisible: isVisibleRef.current, isLeaving: isLeavingRef.current(), hasReturned: hasReturnedRef.current })) return;
  */
-export const isWatchingForm = ({ isVisible, hasReturned }: ScreenState): boolean => isVisible && !hasReturned;
+export const isWatchingForm = ({ isVisible, isLeaving, hasReturned }: ScreenState): boolean => isVisible && !isLeaving && !hasReturned;
 
 /**
  * 지우던 화면에 있는지. 바로 돌아갔으면 돌아갔다가(한 번 숨겨졌다가) 다시 이 화면으로 왔을 때만 그렇다.
  *
- * @example const isHere = isBackOnScreen({ isVisible, hasReturned, wasHidden });
+ * @example const isHere = isBackOnScreen({ isVisible, isLeaving, hasReturned, wasHidden });
  */
-export const isBackOnScreen = ({ isVisible, hasReturned, wasHidden }: ScreenState & { wasHidden: boolean }): boolean =>
-  isVisible && (!hasReturned || wasHidden);
+export const isBackOnScreen = ({ isVisible, isLeaving, hasReturned, wasHidden }: ScreenState & { wasHidden: boolean }): boolean =>
+  isVisible && !isLeaving && (!hasReturned || wasHidden);
 
 /**
  * 결과를 기다리지 않고 바로 돌아갈지. 인터넷이 끊겼으면 요청은 실패하고 돌아간 뒤에는 다시 할 수 없으니 화면에 남는다.

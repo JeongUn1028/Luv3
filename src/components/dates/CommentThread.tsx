@@ -86,9 +86,12 @@ export const CommentThread = ({ recordId, comments, memberNickname, memberId }: 
   const { beginDelete, finishDeleted, finishDeleteFailed } = useLeavableDelete({ noticeKey: `delete:comment:${recordId}`, subject: "댓글을" });
   const isSending = shownComments.some((comment) => comment.isSending);
 
-  // 저장이 끝난 동작을 목록에 남기고 댓글만 다시 읽는다. 다시 읽기가 실패해도 바꾼 목록이 되돌아가지 않는다. transition 안에서 부른다
+  // 저장이 끝난 동작을 목록에 남긴다. transition 안에서 부른다
+  const applyToLoaded = (action: CommentAction) => setLoaded((previous) => ({ ...previous, list: applyCommentAction(previous.list, action) }));
+
+  // 목록에 남기고 댓글만 다시 읽는다. 다시 읽기가 실패해도 바꾼 목록이 되돌아가지 않는다. transition 안에서 부른다
   const keepAction = (action: CommentAction) => {
-    setLoaded((previous) => ({ ...previous, list: applyCommentAction(previous.list, action) }));
+    applyToLoaded(action);
     void reloadComments(comments);
   };
 
@@ -118,8 +121,11 @@ export const CommentThread = ({ recordId, comments, memberNickname, memberId }: 
         if (finishDeleteFailed(true)) setDeleteNotice(DELETE_FAILED_MESSAGE);
         return;
       }
-      // 화면을 떠났으면 알림과 새로 받기는 도우미가 맡는다(#533)
-      if (!finishDeleted()) return;
+      // 화면을 떠났으면 알림과 새로 받기는 도우미가 맡는다(#533). 목록에서는 빼 두어, 떠나는 중이거나 돌아왔을 때 지운 댓글이 다시 보이지 않게 한다
+      if (!finishDeleted()) {
+        startTransition(() => applyToLoaded({ type: "remove", id: commentId }));
+        return;
+      }
       // await 뒤의 갱신은 다시 transition으로 감싸야 지운 댓글이 다시 보이지 않고 한 번에 바뀐다
       startTransition(() => keepAction({ type: "remove", id: commentId }));
     });
